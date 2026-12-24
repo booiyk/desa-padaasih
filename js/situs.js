@@ -225,7 +225,7 @@
 
   /* Jalur Tenjolaut: garis rute mengikuti geseran kartu */
   coba(() => {
-    const rute = $('#rute'), langkah = $('#langkah'), alam = $('#alam'), rel = $('#perhentian'), posisi = $('#posisi');
+    const rute = $('#rute'), langkah = $('#langkah'), rel = $('#perhentian'), posisi = $('#posisi');
     const henti = $$('#perhentian > li'), titik = $$('.titik'), mundur = $('#mundur'), maju = $('#maju');
     const panjang = rute.getTotalLength();
     // Jarak tiap perhentian di sepanjang garis, dicari dari titik terdekat.
@@ -241,14 +241,7 @@
     jarak[jarak.length - 1] = panjang;
     rute.style.strokeDasharray = panjang;
 
-    let aktif = -1, antre = 0, sisi = 0, lebar = 0, tinggi = 0;
-    const ukur = () => {
-      const kotak = alam.parentNode.getBoundingClientRect();
-      sisi = alam.getBoundingClientRect().width;
-      lebar = kotak.width;
-      tinggi = kotak.height;
-      gambar();
-    };
+    let aktif = -1, antre = 0;
     const gambar = () => {
       antre = 0;
       const f = jepit(rel.scrollLeft / rel.clientWidth, 0, henti.length - 1), dekat = Math.round(f), i = Math.min(Math.floor(f), henti.length - 2);
@@ -256,9 +249,6 @@
       rute.style.strokeDashoffset = panjang - l;
       const p = rute.getPointAtLength(l);
       langkah.setAttribute('transform', `translate(${p.x} ${p.y})`);
-      // Geser peta supaya ujung garis tetap di tengah, tanpa melewati tepi peta.
-      const x = jepit(lebar / 2 - p.x / 1000 * sisi, lebar - sisi, 0), y = jepit(tinggi / 2 - p.y / 1000 * sisi, tinggi - sisi, 0);
-      alam.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       if (dekat === aktif) return;
       aktif = dekat;
       titik.forEach((a, n) => n === aktif ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'));
@@ -273,10 +263,8 @@
     for (const a of $$('#daftar-layanan a[href^="#perhentian-"]')) a.addEventListener('click', (e) => { e.preventDefault(); $('#jalur').scrollIntoView(); ke(a.hash.slice(-1) - 1); });
     rel.addEventListener('scroll', () => { antre ||= requestAnimationFrame(gambar); }, { passive: true });
     kurangi.addEventListener('change', gambar);
-    const amati = new ResizeObserver(ukur);
-    amati.observe(rel);
-    amati.observe(alam.parentNode);
-    ukur();
+    new ResizeObserver(gambar).observe(rel);
+    gambar();
   });
 
   /* Galeri: membesar dari foto kecil, geser bawaan, panah, Esc, tombol kembali */

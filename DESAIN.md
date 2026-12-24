@@ -8,7 +8,7 @@ Revisi kelima, 24 Desember 2026.
 - **Warna:** biru tua `#324A85`, hijau `#4F9478`, kuning `#F8AE33`, kabut `#EDF3F1`, putih. Semua di `:root` pada `css/gaya.css`.
 - **Huruf:** Elsie Black untuk judul, Poppins untuk teks.
 - **Gerak:** huruf judul tumbuh mengikuti scroll; garis rute di peta mengikuti geseran kartu. Diam di mode "Kurangi gerakan".
-- **Peta:** jalan, bangunan, sungai, dan kontur asli dari OpenStreetMap/Overture dan Terrain Tiles. Batas desa tidak digambar karena datanya tidak tersedia. Letak kelima perhentian masih perkiraan.
+- **Peta:** jalan, bangunan, sungai, dan kontur asli dari OpenStreetMap/Overture dan Terrain Tiles. Batas desa tidak digambar karena datanya tidak tersedia. Letak kelima perhentian masih perkiraan. Bidikannya tetap: jalur 1 sampai 5 selalu terlihat utuh, dan peta kecil Jawa Barat berdiri di samping judul, tidak menindih peta. Di bawah 1100 px hanya nama perhentian yang aktif yang tampil.
 - **Tanda tiga garis** di kepala halaman, kaki halaman, dan ikon tab hanya sementara, bukan logo resmi desa.
 
 ## Yang masih perlu diisi
@@ -18,7 +18,7 @@ Cara mengisinya ada di `README.md`.
 - Nomor WhatsApp, jam layanan, dan tautan APBDes.
 - Nama perangkat desa, supaya bisa dimuat di "Profil lengkap".
 - Email kantor: data Podes 2020 mencantumkan padaasihdesa@yahoo.com. Belum ditampilkan karena belum tentu masih aktif.
-- Letak perhentian: koordinat kelima titik, lalu hapus label "Letak perhentian masih perkiraan".
+- Letak perhentian: koordinat kelima titik, lalu hapus label "Letak perkiraan" di peta.
 - Logo resmi dan foto asli desa: ganti berkas di `foto/`, lalu hapus label "Foto sementara" dan kreditnya.
 
 ## Sumber isi

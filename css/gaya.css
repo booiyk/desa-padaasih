@@ -59,6 +59,7 @@ button{cursor:pointer}
 .konsep{background:var(--biru);color:var(--putih);font-size:clamp(12px,3.8vw,14px);line-height:28px;text-align:center}
 #kepala{--t:var(--kepala);position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:20px;height:var(--t);margin-bottom:calc(var(--t)*-1);padding-inline:var(--tepi);background:var(--putih);box-shadow:0 1px 0 #D5DFEA;transition:background-color .2s}
 #kepala.di-foto:not(.buka-menu){background:transparent;box-shadow:none;color:var(--putih)}
+html:not(.js) #kepala{position:relative} /* tanpa skrip ia tetap tembus pandang, jadi jangan menempel di atas isi */
 .nama{display:flex;align-items:center;gap:10px;min-height:44px;line-height:1.2;text-decoration:none}
 .nama span{display:grid}.nama strong{font-weight:700}.nama small{font-size:13px}
 #tombol-menu{display:none;min-width:64px;min-height:44px;margin-right:-10px;padding:0 10px;border:0;background:none;font-weight:600}
@@ -205,29 +206,30 @@ html:not(.js) .baris li:has([open]){grid-column:1/-1}
 .bulan i{color:var(--redup);font-style:normal;font-size:12px}
 .bulan b{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--kuning);font-weight:700}
 
-/* Tenjolaut: kartu di kiri, peta asli di kanan. Garis rute mengikuti geseran kartu. */
-#jalur{display:grid;gap:14px;padding:clamp(26px,4vw,60px) var(--tepi) 0}
-#jalur .kiri{display:contents}
-#jalur h2{order:0;max-width:8em;padding-right:96px;min-height:88px}
-.peta{order:1;position:relative}
-#perhentian{order:2;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;border-top:3px solid var(--kuning)}
-.kendali{order:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* Tenjolaut: judul dan peta kecil, peta asli, lalu kartu. Garis rute mengikuti geseran kartu. */
+#jalur{display:grid;grid-template-areas:"judul" "peta" "kartu" "kendali" "sumber";padding:clamp(26px,4vw,60px) var(--tepi) 0}
+.kepala-jalur{grid-area:judul;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:14px}
+.kepala-jalur h2{max-width:8em}
+.inset{flex:none;width:96px;overflow:visible;font:600 27px/1 var(--teks);fill:var(--biru)}
+.darat{fill:var(--putih);stroke:var(--hijau);stroke-width:2}.bayang{fill:var(--hijau)}.kab{fill:var(--kuning)}
+.pin{fill:var(--biru);stroke:var(--putih);stroke-width:1.5;transform-box:fill-box;transform-origin:50% 100%;scale:1.5}
+.peta{grid-area:peta;position:relative}
+#perhentian{grid-area:kartu;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;border-top:3px solid var(--kuning)}
+.kendali{grid-area:kendali;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .kendali .pil{padding:0 16px}
-.sumber-peta{order:4}
+.sumber-peta{grid-area:sumber;margin-top:14px;color:var(--redup)}
 .geseran{display:flex;align-items:center;gap:6px;margin-left:auto;font-weight:600}
-#perhentian>li{flex:0 0 100%;display:grid;align-content:start;padding-top:8px;scroll-snap-align:start;scroll-snap-stop:always}
+#perhentian>li{flex:0 0 100%;display:grid;align-content:start;scroll-snap-align:start;scroll-snap-stop:always}
 .bingkai,#perhentian h3{grid-area:1/1}
 .bingkai{position:relative;display:block;cursor:zoom-in}
-.bingkai img{width:100%;aspect-ratio:1.62;object-fit:cover}
+.bingkai img{width:100%;aspect-ratio:1.9;object-fit:cover}
 .bingkai::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(transparent,rgba(12,24,50,.82))}
-#perhentian h3{z-index:1;align-self:end;padding:0 16px 12px;color:var(--putih);font:900 27px/1.12 var(--judul);pointer-events:none}
+#perhentian h3{z-index:1;align-self:end;padding:0 16px 12px;color:var(--putih);font:900 clamp(21px,6.6vw,27px)/1.12 var(--judul);text-wrap:balance;pointer-events:none}
 #perhentian .kecil{margin-top:6px;color:var(--redup)}
 .dusun{margin-top:6px;font-weight:600}
-.gambar{position:relative;height:clamp(230px,36svh,320px);container-type:size;overflow:clip;border-radius:6px 26px 6px 26px;background:var(--hijau)}
-.peta::before{content:"";position:absolute;inset:0;border-radius:6px 26px 6px 26px;background:var(--hijau-tua);translate:-5px 7px}
-.alam{position:absolute;left:50%;top:50%;width:max(100cqw,100cqh);aspect-ratio:1;transform:translate(-52%,-51%)}
-.js .alam{left:0;top:0;width:170%;width:max(165cqw,125cqh);will-change:transform;
-  transform:translate(clamp(100cqw - 100%,50cqw - 29.4%,0px),clamp(100cqh - 100%,50cqh - 71.3%,0px))} /* perhentian 1 di tengah, sampai skrip mengambil alih */
+/* Satu bidikan tetap: jalur 1 sampai 5 selalu utuh, dengan ruang pas untuk label paling atas dan paling bawah. */
+.gambar{position:relative;height:calc(47.5vw + 78px);overflow:hidden;overflow:clip;border-radius:6px 26px 0 0;background:var(--hijau)}
+.alam{position:absolute;left:0;top:0;width:128.2%;aspect-ratio:1;transform:translate(-14.5%,calc(-34.25% + 46px))}
 .js:not(.siap) :is(.rute,#langkah){visibility:hidden}
 .alam img,.alam svg{position:absolute;inset:0;width:100%;height:100%}
 .rute-tepi,.rute-alas,.rute{fill:none;stroke:var(--biru);stroke-width:17;stroke-linecap:round;stroke-linejoin:round}
@@ -235,36 +237,44 @@ html:not(.js) .baris li:has([open]){grid-column:1/-1}
 .rute{stroke:var(--kuning);stroke-width:10} /* sudah dilewati: garis penuh */
 #langkah{r:12px;fill:var(--putih);stroke:var(--biru);stroke-width:7}
 html:not(.js) :is(#langkah,.panah,.geseran,.saring){display:none}
-.tempat{position:absolute;translate:-50% -50%;color:var(--putih);font-size:14px;font-weight:600;line-height:1.1;white-space:nowrap;text-shadow:0 0 3px #17452F,0 0 3px #17452F,0 0 5px #17452F,0 0 6px #17452F}
-.desa,.air{translate:0 -50%}
-.air{font-style:italic;font-weight:500;line-height:1.2}
-.tol{rotate:82deg;font-size:13px}
+.tempat{position:absolute;translate:0 -50%;color:var(--putih);font-size:14px;font-weight:600;line-height:1.1;white-space:nowrap;text-shadow:0 0 3px #17452F,0 0 3px #17452F,0 0 5px #17452F,0 0 6px #17452F}
+.air{font-style:italic;font-weight:500}
+.tol{display:none;translate:-50% -50%;rotate:82deg;font-size:13px}
 .titik{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center;text-decoration:none}
 .titik b{display:grid;place-items:center;width:32px;height:32px;border:2px solid var(--biru);border-radius:50%;background:var(--putih);font-size:16px;font-weight:700;line-height:1}
-.titik span{position:absolute;top:100%;left:50%;translate:-50% -2px;padding:3px 10px;border-radius:12px;background:var(--putih);font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap}
-.titik:nth-of-type(4) span{top:auto;bottom:100%;translate:-80% 2px} /* di atas penanda, supaya tidak mengintip di tepi peta */
+/* Label tiap perhentian ada di sisi yang bebas dari jalur dan angka lain. */
+.titik span{position:absolute;top:calc(50% + 20px);left:50%;translate:-36% 0;padding:2px 8px;border-radius:11px;background:var(--putih);font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap}
+.titik:nth-of-type(2) span{top:50%;left:calc(50% + 20px);translate:0 -50%}
+.titik:nth-of-type(3) span{top:50%;left:auto;right:calc(50% + 23px);translate:0 -50%}
+.titik:nth-of-type(4) span{top:auto;bottom:calc(50% + 20px);left:auto;right:calc(50% - 8px);translate:0}
+.titik:nth-of-type(5) span{translate:-44% 0}
 .titik[aria-current]{z-index:1}
 .titik[aria-current] b,.titik[aria-current] span{background:var(--kuning)}
 .catatan,.inset{pointer-events:none}
-.catatan{position:absolute;left:0;bottom:0;z-index:2;padding:4px 14px;border-radius:0 14px 0 0;background:var(--putih);font-size:13px;line-height:1.4}
-.inset{position:absolute;z-index:3;right:-4px;bottom:calc(100% - 14px);width:132px;overflow:visible;font:600 13px var(--teks);fill:var(--biru)}
-.inset text{paint-order:stroke;stroke:var(--putih);stroke-width:5px;stroke-linejoin:round}
-.darat{fill:var(--putih);stroke:var(--hijau);stroke-width:2}.bayang{fill:var(--hijau)}.kab{fill:var(--kuning)}.pin{fill:var(--biru);stroke:var(--putih);stroke-width:1.5}
-.sumber-peta{color:var(--redup)}
+.catatan{position:absolute;right:0;bottom:0;padding:3px 10px 3px 12px;border-radius:12px 0 0;background:var(--putih);font-size:13px;line-height:1.4}
 @media(max-width:1099px){.titik:not([aria-current]) span{clip-path:inset(50%)}} /* tetap terbaca pembaca layar */
-@media(max-width:699px){.inset text{font-size:20px}}
-@media(max-width:340px){.inset{width:116px}}
+@media(max-width:340px){.kendali,.geseran{gap:2px}.kendali .pil{padding:0 10px}.tempat,.titik span{font-size:12px}}
 @media(min-width:700px){
-  #jalur{grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);grid-template-rows:auto auto;gap:16px clamp(28px,4vw,60px);align-items:end}
-  #jalur .kiri{display:grid;gap:18px}
-  #jalur h2{min-height:0;padding:0}
-  .peta{display:flex;flex-direction:column;align-self:stretch;padding-top:66px}
-  .peta::before{top:66px}
-  .gambar{flex:1;height:auto;min-height:clamp(420px,38vw,540px)}
-  .js .alam{width:max(118cqw,104cqh)}
-  .inset{bottom:auto;top:0;right:-6px;width:clamp(150px,15vw,204px)}
-  .sumber-peta{grid-column:1/-1}
+  #jalur{grid-template:"judul judul" auto "kartu peta" auto "kendali peta" 1fr "sumber sumber" auto/minmax(0,1fr) minmax(0,1.75fr);column-gap:clamp(28px,4vw,60px)}
+  .kepala-jalur{margin-bottom:18px}
+  #perhentian>li{padding-top:8px}
+  .bingkai img{aspect-ratio:1.62}
+  #perhentian h3{font-size:clamp(21px,2.8vw,27px)}
+  .kendali{align-self:end}
+  .peta{display:grid}
+  .peta::before{content:"";position:absolute;inset:0;border-radius:6px 26px 6px 26px;background:var(--hijau-tua);translate:-5px 7px}
+  .gambar{height:auto;min-height:clamp(420px,38vw,540px);container-type:size;border-radius:6px 26px 6px 26px}
+  .alam{--tengah:52.5%;width:max(118cqw,104cqh);transform:translate(clamp(100cqw - 100%,50cqw - var(--tengah),0px),clamp(100cqh - 100%,50cqh - 52.8%,0px))}
+  .titik:nth-of-type(5) span{translate:-50% 0}
+  .sumber-peta{margin-top:18px}
 }
+@media(min-width:1000px){
+  #jalur{grid-template-areas:"judul peta" "kartu peta" "kendali peta" "sumber sumber"}
+  .inset{width:clamp(100px,10vw,150px)}
+  .alam{--tengah:50.5%} /* sedikit ke barat, supaya jalan tol ikut terlihat */
+  .tol{display:block}
+}
+@media(min-width:1100px){.titik span{padding:3px 10px;border-radius:12px;font-size:14px}}
 
 /* Profil dan buatan warga berdampingan */
 #profil,#produk{scroll-margin-top:18px}
