@@ -49,7 +49,14 @@
         li.hidden = !ada;
         n += ada;
       });
-      kabar.textContent = !kata.length ? '' : n ? `${n} hasil` : 'Tidak ditemukan. Coba kata lain, atau tanyakan ke kantor desa di bagian bawah halaman.';
+      kabar.textContent = !kata.length ? '' : n ? `${n} hasil` : 'Belum ada di sini. Coba kata lain, atau ';
+      if (kata.length && !n) {
+        const a = document.createElement('a');
+        a.href = '#tanya';
+        a.textContent = 'tanyakan ke kantor desa';
+        a.onclick = () => { $('#isi-tanya').value = `Halo, saya ingin bertanya soal ${cari.value.trim()}.`; };
+        kabar.append(a);
+      }
       for (const b of pilihan) b.setAttribute('aria-pressed', !kata.length && b.dataset.pilih === grup);
       atur();
     };
@@ -107,6 +114,10 @@
   coba(() => {
     const hari = new Date().toLocaleDateString('sv'); // tahun-bulan-tanggal, sama dengan isi datetime
     const BULAN = 'Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember'.split(' ');
+    // Peringatan tahunan yang sudah lewat pindah ke tahun berikutnya, lalu agenda diurutkan lagi di tempatnya.
+    for (const t of $$('.acara[data-tiap-tahun] time')) while (t.dateTime < hari) t.dateTime = `${+t.dateTime.slice(0, 4) + 1}${t.dateTime.slice(4)}`;
+    const tempat = $$('.acara').map((li) => { li.removeAttribute('id'); const c = document.createComment(''); li.before(c); return c; });
+    $$('.acara').sort((a, b) => $('time', a).dateTime.localeCompare($('time', b).dateTime)).forEach((li, n) => tempat[n].replaceWith(li));
     for (const t of $$('.acara time')) {
       const kartu = t.parentNode, [th, bl, tgl] = t.dateTime.split('-').map(Number);
       if (t.dateTime < hari) { kartu.remove(); continue; }

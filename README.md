@@ -15,7 +15,7 @@ Semuanya di `index.html`, cari tulisan berikut:
 | Nomor WhatsApp | `id="nomor"` | Semua tombol "Salin pesan" menjadi "Kirim lewat WhatsApp" |
 | Jam layanan | `<dt>Jam layanan</dt>` | Tampil di kaki halaman |
 | Tautan APBDes | `<dt>APBDes</dt>` | Barisnya tampil setelah terisi |
-| Agenda | `class="acara"` | Salin satu baris, ganti tanggal dan judulnya. Kalender digambar otomatis, dan agenda yang sudah lewat hilang sendiri |
+| Agenda | `class="acara"` | Salin satu baris, ganti tanggal dan judulnya. Kalender digambar otomatis, dan agenda yang sudah lewat hilang sendiri. Beri `data-tiap-tahun` kalau berulang setiap tahun |
 | Kabar | `class="kabar"` | Salin satu baris, ganti tautan, tanggal, judul, dan fotonya |
 
 ## Berkas

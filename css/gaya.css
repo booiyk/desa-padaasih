@@ -154,6 +154,7 @@ html:not(.js) .baris li:has([open]){grid-column:1/-1}
 .aksi .salin:hover,.aksi .kirim:hover{background:var(--hijau-tua)}
 .aksi a:not(.kirim){display:inline-flex;align-items:center;min-height:44px;font-weight:500}
 #kabar-cari:not(:empty){padding:8px 0;text-align:center}
+.utuh{white-space:nowrap}
 @media(min-width:701px){
   .baris{grid-template-columns:repeat(6,minmax(0,1fr))}.baris .ik{width:54px;height:54px}
   .js .urus{grid-template-columns:repeat(2,minmax(0,1fr));padding:24px 28px}
@@ -334,6 +335,7 @@ html:not(.js) #tombol-profil{display:none}
 .cap .tanda{width:88px;height:72px;margin-bottom:8px}
 .cap strong{font:900 24px/1.2 var(--judul)}
 .kaki li a{display:inline-flex;align-items:center;gap:10px;min-height:44px}
+@media(max-width:700px){.cepat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kaki .ik{padding:5px;width:30px;height:30px;border-radius:50%;background:var(--putih);fill:var(--biru)}
 .kaki dl{margin-top:6px}
 .kaki dl div:has(dd:empty){display:none}
