@@ -147,7 +147,12 @@
     const saran = $('#saran'), populer = ['KTP hilang', 'Surat domisili', 'Jadwal posyandu', 'Jam buka kantor'];
     let aktif = -1, opsi = [];
     const tutupSaran = () => {
+      const patokan = $('#kabar'), awal = patokan.getBoundingClientRect().top;
       saran.hidden = true;
+      // Safari tidak menahan posisi saat isi di atas layar menyusut, jadi geserannya diimbangi di sini.
+      if (!CSS.supports('overflow-anchor', 'auto') && cari.form.getBoundingClientRect().top < 0) {
+        scrollBy({ top: patokan.getBoundingClientRect().top - awal, behavior: 'instant' });
+      }
       aktif = -1;
       cari.setAttribute('aria-expanded', 'false');
       cari.removeAttribute('aria-activedescendant');
@@ -226,7 +231,8 @@
     cari.form.addEventListener('keydown', (e) => {
       if (e.key === 'Tab') tutupSaran();
     });
-    document.addEventListener('click', (e) => { if (!cari.form.contains(e.target)) tutupSaran(); });
+    // Tahap capture: saran sudah tertutup sebelum tautan menghitung posisi gulirnya.
+    document.addEventListener('click', (e) => { if (!cari.form.contains(e.target)) tutupSaran(); }, true);
     $('#form-cari').onsubmit = (e) => {
       e.preventDefault();
       if (aktif >= 0) return pilihSaran(aktif);
@@ -563,12 +569,6 @@
       langkah.setAttribute('transform', `translate(${p.x} ${p.y})`);
       if (dekat === aktif) return;
       aktif = dekat;
-      // Gerak kamera kecil, seluruh rute tetap terlihat dan titik menyatu dengan peta.
-      const peta = $('.alam');
-      const x = (2 - aktif) * .72;
-      const y = (aktif - 2) * .28;
-      peta.style.setProperty('--kamera-x',x + '%');
-      peta.style.setProperty('--kamera-y',y + '%');
       titik.forEach((a, n) => n === aktif ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'));
       posisi.textContent = `${aktif + 1} dari ${henti.length}`;
       mundur.disabled = aktif === 0;
