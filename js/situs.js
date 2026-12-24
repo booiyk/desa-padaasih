@@ -23,10 +23,49 @@
     new IntersectionObserver(([x]) => kepala.classList.toggle('di-foto', x.isIntersecting)).observe($('.konsep'));
   });
 
+  // Cocokkan kata utuh lebih dulu. Untuk kata panjang, izinkan satu
+  // huruf salah, hilang, berlebih, atau tertukar dengan tetangganya.
+  const pecah = (teks) => teks.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .match(/[a-z0-9]+/g) || [];
+  const mirip = (a, b) => {
+    if (a.length < 5 || b.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    if (a.length !== b.length) return a.length > b.length ?
+      a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i);
+    return a.slice(i + 1) === b.slice(i + 1) ||
+      (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  };
+  function cariLayanan(kata, indeks) {
+    const cocok = (uji) => indeks.map((entri) => kata.every((k) => entri.some((s) => uji(k, s))));
+    const tepat = cocok((k, s) => k === s);
+    if (tepat.some(Boolean)) return tepat;
+    const awalan = cocok((k, s) => k === s || (k.length >= 3 && s.startsWith(k)));
+    if (awalan.some(Boolean)) return awalan;
+    return cocok((k, s) => k === s || mirip(k, s));
+  }
+
+  // Hanya URL halaman yang dibagikan, tanpa parameter atau isi formulir.
+  const salinTautan = async (tombol, hash) => {
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = hash;
+    if (!/^https?:$/.test(url.protocol)) return;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      tombol.textContent = 'Tersalin';
+      clearTimeout(tombol.pulih);
+      tombol.pulih = setTimeout(() => { tombol.textContent = 'Salin tautan'; }, 2000);
+    } catch { window.prompt('Salin tautan ini', url.href); }
+  };
+
   /* Layanan: pilih kelompok, cari, buka jawabannya */
   coba(() => {
     const daftar = $('#daftar-layanan'), baris = [...daftar.children], cari = $('#cari'), kabar = $('#kabar-cari'), pilihan = $$('[data-pilih]');
-    const isiBaris = baris.map((li) => `${$('summary, a', li).textContent} ${li.dataset.kata || ''}`.toLowerCase());
+    const isiBaris = baris.map((li) => pecah([
+      ...$$('strong, summary > span, a > span, dt', li).map((e) => e.textContent),
+      li.dataset.kata || ''
+    ].join(' ')));
     const rinci = $$('details', daftar).map((d) => [d, $('.urus', d)]), panel = document.createElement('li');
     panel.id = 'panel';
     let grup = 'warga';
@@ -42,10 +81,11 @@
       return true;
     };
     const tampil = () => {
-      const kata = cari.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const kata = pecah(cari.value).filter((k) => !['cara','untuk','bagaimana','di','dan','apa','saya','ingin','mau','ke'].includes(k));
+      const cocok = cariLayanan(kata, isiBaris);
       let n = 0;
       baris.forEach((li, i) => {
-        const ada = kata.length ? kata.every((k) => isiBaris[i].includes(k)) : li.dataset.g === grup;
+        const ada = kata.length ? cocok[i] : li.dataset.g === grup;
         li.hidden = !ada;
         n += ada;
       });
@@ -54,66 +94,149 @@
         const a = document.createElement('a');
         a.href = '#tanya';
         a.textContent = 'tanyakan ke kantor desa';
-        a.onclick = () => { $('#isi-tanya').value = `Halo, saya ingin bertanya soal ${cari.value.trim()}.`; };
+        a.dataset.tanya = 'Halo, saya ingin bertanya soal ' + cari.value.trim() + '.';
         kabar.append(a);
       }
       for (const b of pilihan) b.setAttribute('aria-pressed', !kata.length && b.dataset.pilih === grup);
       atur();
     };
-    cari.oninput = tampil;
+    const lepas = () => {
+      if (rinci.some(([d]) => location.hash === '#' + d.id)) history.replaceState(history.state, '', '#layanan');
+    };
+    cari.oninput = () => { lepas(); tampil(); };
     $('#form-cari').onsubmit = (e) => {
       e.preventDefault();
       if (!cari.value.trim()) return cari.focus();
-      $('summary, a', baris.find((li) => !li.hidden) || cari.form)?.focus();
+      const pertama = baris.find((li) => !li.hidden);
+      (pertama ? $('summary, a', pertama) : $('a', kabar))?.focus();
     };
-    for (const b of pilihan) b.onclick = () => { grup = b.dataset.pilih; cari.value = ''; tampil(); };
+    for (const b of pilihan) b.onclick = () => { lepas(); grup = b.dataset.pilih; cari.value = ''; tampil(); };
     for (const [d] of rinci) d.addEventListener('toggle', () => {
       if (d.open) for (const [x] of rinci) if (x !== d) x.open = false;
       const kini = rinci.find(([x]) => x.open)?.[0], atas = kini?.getBoundingClientRect().top;
       // Menutup yang lama dan membuka yang baru memicu dua kejadian; menggulir dua kali akan saling membatalkan.
-      if (!atur() || !kini) return;
+      if (!atur()) return;
+      lepas();
+      if (!kini) return;
       // Ikon yang diketuk tetap di tempatnya, lalu jawabannya digulir sampai terlihat.
       const geser = kini.getBoundingClientRect().top - atas;
       if (geser) scrollBy({ top: geser, behavior: 'instant' });
       panel.scrollIntoView({ block: 'nearest' });
     });
+    for (const [d, isi] of rinci) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bagikan';
+      if (location.protocol === 'file:') b.hidden = true;
+      b.textContent = 'Salin tautan';
+      b.setAttribute('aria-live', 'polite');
+      b.onclick = () => salinTautan(b, d.id);
+      $('.aksi', isi).append(b);
+    }
+    const bukaLayanan = (hash) => {
+      const d = rinci.find(([el]) => '#' + el.id === hash)?.[0];
+      if (!d) return;
+      grup = d.parentElement.dataset.g;
+      cari.value = '';
+      tampil();
+      for (const [x] of rinci) x.open = x === d;
+      atur();
+      $('summary', d).focus({preventScroll:true});
+      d.scrollIntoView({block:'start',behavior:'instant'});
+    };
+    for (const a of $$('a[href^="#layanan-"]')) a.addEventListener('click', (e) => {
+      if (location.hash === a.hash) { e.preventDefault(); bukaLayanan(a.hash); }
+    });
+    addEventListener('hashchange', () => {
+      if (!$('#galeri').open) bukaLayanan(location.hash);
+    });
     tampil();
+    bukaLayanan(location.hash);
   });
 
-  /* Pesan untuk kantor desa: lewat WhatsApp kalau nomornya sudah diisi di kaki halaman, kalau belum disalin */
+  /* Informasi kantor bersumber dari satu tempat di kaki halaman. */
   coba(() => {
-    const nomor = $('#nomor'), angka = nomor.textContent.replace(/\D/g, '').replace(/^(62|0)/, '');
-    const wa = (teks) => `https://wa.me/62${angka}${teks ? `?text=${encodeURIComponent(teks)}` : ''}`;
+    const jam = $('#jam'), apbdes = $('#apbdes a');
+    if (!$('a', jam) && jam.textContent.trim()) $('#jam-panduan').textContent = jam.textContent;
+    if (apbdes && /^https:\/\//i.test(apbdes.getAttribute('href'))) {
+      $('#dokumen-anggaran').replaceChildren(apbdes.cloneNode(true));
+    }
+    const nomor = $('#nomor'), mentah = nomor.textContent.trim().replace(/[\s().-]/g, '');
+    const angka = /^(?:\+?62|0)?8\d{8,11}$/.test(mentah) ? mentah.replace(/^(\+?62|0)/, '') : '';
+    const wa = (teks) => 'https://wa.me/62' + angka + (teks ? '?text=' + encodeURIComponent(teks) : '');
     const tautan = (teks, href, kelas = '') => Object.assign(document.createElement('a'), { textContent: teks, href, className: kelas, target: '_blank', rel: 'noopener' });
     const salin = async (teks, tandai) => {
       try { await navigator.clipboard.writeText(teks); return true; } catch { tandai(); return false; }
     };
     if (angka) nomor.replaceChildren(tautan(nomor.textContent.trim(), wa()));
+    else nomor.textContent = 'Belum terverifikasi';
 
+    const dusun = $('#dusun'), pesanPos = $('blockquote', dusun.closest('.urus'));
+    const perbaruiDusun = () => {
+      pesanPos.textContent = 'Halo, kapan dan di mana posyandu berikutnya di ' +
+        (dusun.value ? 'Dusun ' + dusun.value : 'Desa Padaasih') + '? Apa yang perlu dibawa?';
+    };
+    dusun.onchange = perbaruiDusun;
+    perbaruiDusun();
     for (const b of $$('.salin')) {
       const kutipan = $('blockquote', b.closest('.urus'));
-      if (angka) { b.replaceWith(tautan('Kirim lewat WhatsApp', wa(kutipan.textContent), 'kirim')); continue; }
+      if (angka) {
+        const kirim = tautan('Buka WhatsApp', wa(kutipan.textContent), 'kirim');
+        b.replaceWith(kirim);
+        if (kutipan === pesanPos) dusun.addEventListener('change', () => { kirim.href = wa(kutipan.textContent); });
+        continue;
+      }
+      const pulih = () => { b.textContent = 'Salin pesan'; };
+      if (kutipan === pesanPos) dusun.addEventListener('change', pulih);
       b.onclick = async () => {
-        b.textContent = await salin(kutipan.textContent, () => getSelection().selectAllChildren(kutipan)) ? 'Pesan tersalin' : 'Pesan ditandai, salin manual';
-        setTimeout(() => { b.textContent = 'Salin pesan'; }, 2500);
+        const teks = kutipan.textContent;
+        const ok = await salin(teks, () => getSelection().selectAllChildren(kutipan));
+        if (kutipan.textContent !== teks) return;
+        b.textContent = ok ? 'Pesan tersalin' : 'Pesan ditandai, salin manual';
+        clearTimeout(b.pulih);
+        b.pulih = setTimeout(pulih, 2500);
       };
     }
 
-    const tanya = $('#isi-tanya'), status = $('#status-tanya');
-    if (angka) { $('#tanya button').textContent = 'Kirim lewat WhatsApp'; status.textContent = 'WhatsApp terbuka dengan pesan Anda.'; }
+    const tanya = $('#isi-tanya'), status = $('#status-tanya'), pilihan = $('#pilihan-draf'), contoh = $('#contoh-draf');
+    const petunjuk = angka ? 'Periksa pesan lalu kirim dari WhatsApp atau aplikasi email.' : status.textContent;
+    if (angka) $('#tanya button[type="submit"]').textContent = 'Buka WhatsApp';
+    const surel = $('#surel'), alamat = surel.href;
+    const segarkan = () => {
+      status.textContent = petunjuk;
+      pilihan.hidden = true;
+      surel.href = alamat;
+    };
+    tanya.addEventListener('input', segarkan);
+    segarkan();
+    const pakai = (pesan) => { tanya.value = pesan; segarkan(); tanya.focus(); };
+    $('#ganti-draf').onclick = () => pakai(contoh.textContent);
+    $('#jaga-draf').onclick = () => { segarkan(); tanya.focus(); };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[data-tanya]');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (tanya.value.trim() && tanya.value !== a.dataset.tanya) {
+        contoh.textContent = a.dataset.tanya;
+        pilihan.hidden = false;
+        $('#jaga-draf').focus({preventScroll:true});
+      } else pakai(a.dataset.tanya);
+    });
+    surel.onclick = () => {
+      surel.href = alamat + '?subject=Pertanyaan%20Desa%20Padaasih&body=' + encodeURIComponent(tanya.value.trim());
+    };
     $('#tanya').onsubmit = async (e) => {
       e.preventDefault();
       const teks = tanya.value.trim();
       if (!teks) { status.textContent = 'Tulis dulu pertanyaannya.'; tanya.focus(); return; }
       if (angka) { open(wa(teks), '_blank', 'noopener'); return; }
-      status.textContent = await salin(teks, () => tanya.select()) ? 'Pesan tersalin. Tempel di Instagram desa, atau bawa ke kantor.' : 'Pesan ditandai, salin manual.';
+      const ok = await salin(teks, () => { if (tanya.value.trim() === teks) tanya.select(); });
+      if (teks === tanya.value.trim()) status.textContent = ok ? 'Pesan tersalin. Tempel di Instagram desa atau email, lalu kirim.' : 'Pesan ditandai, salin manual.';
     };
-    for (const a of $$('[data-tanya]')) a.addEventListener('click', () => { tanya.value = a.dataset.tanya; });
   });
 
   /* Agenda: yang sudah lewat hilang, sisanya diberi kalender kecil */
   coba(() => {
-    const hari = new Date().toLocaleDateString('sv'); // tahun-bulan-tanggal, sama dengan isi datetime
+    const hari = new Date().toLocaleDateString('sv-SE', {timeZone:'Asia/Jakarta'}); // tahun-bulan-tanggal, sama dengan isi datetime
     const BULAN = 'Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember'.split(' ');
     // Peringatan tahunan yang sudah lewat pindah ke tahun berikutnya, lalu agenda diurutkan lagi di tempatnya.
     for (const t of $$('.acara[data-tiap-tahun] time')) while (t.dateTime < hari) t.dateTime = `${+t.dateTime.slice(0, 4) + 1}${t.dateTime.slice(4)}`;
@@ -157,6 +280,10 @@
       tandai();
     };
     for (const b of saring) b.onclick = () => pakai(b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.saring);
+    if (location.hash === '#agenda') {
+      pakai($('.acara') ? 'agenda' : '');
+      $('#kabar').scrollIntoView({behavior:'instant'});
+    }
     for (const a of $$('a[href="#agenda"]')) a.addEventListener('click', (e) => {
       e.preventDefault();
       pakai($('.acara') ? 'agenda' : '');
@@ -232,7 +359,15 @@
       tombol.textContent = ya ? 'Tutup profil' : 'Profil lengkap';
     };
     tombol.onclick = () => { buka(isi.hidden); if (!isi.hidden) isi.scrollIntoView({ block: 'nearest' }); };
+    const dariAlamat = () => {
+      if (location.hash === '#profil-lengkap') { buka(true); isi.scrollIntoView(); }
+    };
+    for (const a of $$('a[href="#profil-lengkap"]')) a.addEventListener('click', () => {
+      buka(true);
+    });
     buka(false);
+    dariAlamat();
+    addEventListener('hashchange', dariAlamat);
   });
 
   /* Jalur Tenjolaut: garis rute mengikuti geseran kartu */
@@ -256,6 +391,8 @@
     let aktif = -1, antre = 0;
     const gambar = () => {
       antre = 0;
+      // Saat ukuran wadah berubah, tunggu ResizeObserver mendapat lebar yang bisa dipakai.
+      if (!rel.clientWidth || henti.length < 2) return;
       const f = jepit(rel.scrollLeft / rel.clientWidth, 0, henti.length - 1), dekat = Math.round(f), i = Math.min(Math.floor(f), henti.length - 2);
       const l = kurangi.matches ? jarak[dekat] : jarak[i] + (jarak[i + 1] - jarak[i]) * (f - i);
       rute.style.strokeDashoffset = panjang - l;
@@ -300,7 +437,13 @@
       return img;
     });
 
+    const bagikan = $('#foto-bagikan');
+    if (location.protocol === 'file:') bagikan.hidden = true;
+    bagikan.onclick = () => salinTautan(bagikan, 'foto-' + (kini + 1));
     const tandai = () => {
+      const hash = '#foto-' + (kini + 1);
+      if (kotak.open && !menutup && location.hash !== hash) history.replaceState(history.state, '', hash);
+      bagikan.textContent = 'Salin tautan';
       posisi.textContent = `${kini + 1} dari ${foto.length}`;
       mundur.disabled = kini === 0;
       maju.disabled = kini === foto.length - 1;
@@ -330,9 +473,9 @@
       if (kecil.currentSrc) foto[n].style.background = `url("${kecil.currentSrc}") 0 0/100% 100%`;
       letak = riwayat ? scrollY : null;
       kotak.showModal();
+      if (riwayat) { location.hash = 'foto-' + (n + 1); punyaRiwayat = true; }
       geser(n, false);
       rel.focus({ preventScroll: true });
-      if (riwayat) { location.hash = 'foto-' + (n + 1); punyaRiwayat = true; }
       if (!kurangi.matches && dari.width) { coba(() => redup(1)); lompat(foto[n], dari, 1); }
     };
     const tutup = async (dariKembali) => {
@@ -376,14 +519,18 @@
     });
     rel.addEventListener('click', (e) => { if (e.target.tagName === 'FIGURE') tutup(); });
     rel.addEventListener('scroll', () => {
+      if (!kotak.open || menutup || !rel.clientWidth) return;
       const n = jepit(Math.round(rel.scrollLeft / rel.clientWidth), 0, foto.length - 1);
       if (tuju >= 0) { if (n === tuju) tuju = -1; return; }
       if (n !== kini) { kini = n; tandai(); }
     }, { passive: true });
     rel.addEventListener('pointerdown', () => { tuju = -1; });
     addEventListener('resize', () => { if (kotak.open) geser(kini, false); });
-    const dariHash = () => /^#foto-([1-5])$/.exec(location.hash)?.[1];
-    addEventListener('hashchange', () => { const n = dariHash(); if (n) buka(n - 1, false); else { jaga(); tutup(true); } });
+    const dariHash = () => {
+      const n = Number(/^#foto-([1-9]\d*)$/.exec(location.hash)?.[1]);
+      return n <= foto.length ? n : 0;
+    };
+    addEventListener('hashchange', () => { const n = dariHash(); if (n) buka(n - 1, false); else if (kotak.open) { jaga(); tutup(true); } });
     // Lepas penjagaan begitu pengguna menggulir sendiri.
     for (const j of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(j, () => { if (!kotak.open) letak = null; }, { passive: true, capture: true });
     if (dariHash()) {

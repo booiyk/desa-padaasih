@@ -1,6 +1,6 @@
 # Desa Padaasih, tata letak situs pemerintah daerah
 
-Revisi kelima, 24 Desember 2026.
+Revisi keenam, 24 Desember 2026.
 
 - **Acuan:** pin https://pin.it/7IgyBmxQa (situs Canaux et Forêts en Gâtinais). Yang diikuti: susunan, warna, bentuk, dan gaya huruf. Logo, foto, dan teksnya tidak dipakai.
 - **Untuk siapa:** warga yang mengurus layanan, lalu pengunjung Tenjolaut.
@@ -17,11 +17,16 @@ Cara mengisinya ada di `README.md`.
 
 - Nomor WhatsApp, jam layanan, dan tautan APBDes.
 - Nama perangkat desa, supaya bisa dimuat di "Profil lengkap".
-- Email kantor: data Podes 2020 mencantumkan padaasihdesa@yahoo.com. Belum ditampilkan karena belum tentu masih aktif.
+- Jadwal posyandu per dusun, kontak penjual UMKM yang disetujui, dan tahun data kependudukan. Konfirmasi penerimaan email dengan kantor desa sebelum peluncuran resmi.
 - Letak perhentian: koordinat kelima titik, lalu hapus label "Letak perkiraan" di peta.
 - Logo resmi dan foto asli desa: ganti berkas di `foto/`, lalu hapus label "Foto sementara" dan kreditnya.
 
 ## Sumber isi
+
+- Alamat dan email kantor berasal dari [Direktori SKPD Pemkab Sumedang](https://www.sumedangkab.go.id/skpd). Pencantuman di direktori belum membuktikan bahwa kotak masuk dipantau.
+- Visi, ringkasan misi, tujuan, serta akun Instagram dan Facebook berasal dari [profil Desa Padaasih di portal Pemkab](https://desapadaasih.sumedangkab.go.id/profil). Periode visi tidak dicantumkan. Konfirmasikan dengan perangkat desa sebelum menjadikannya visi periode baru.
+- [SAKIP Desa Padaasih](https://e-officedesa.sumedangkab.go.id/dashboard_sakip/desa/476) digunakan untuk capaian kinerja. Dokumen anggaran dan realisasi perlu dikonfirmasi terpisah.
+- Grafik lahan dihitung dari angka BPS yang sudah digunakan halaman. Pembagian 415, 302, dan 214 hektare dari total 931 hektare dibulatkan ke satu desimal.
 
 - Kepala desa: [Sumedang Tandang, 11 November 2026](https://sumedangtandang.com/warta/hasil-pilkades-padaasih-wiyatno-menang). Pelantikan 5 Desember 2026: [Radar Sumedang](https://www.radarsumedang.id/2026/12/05/93-kepala-desa-dilantik-harapan-baru-untuk-kesejahteraan-masyarakat-desa/), yang menyebut 93 desa tanpa daftar namanya.
 - Penduduk: [Pemkab Sumedang](https://e-officedesa.sumedangkab.go.id/dashboard_simpatik/kecamatan/50), tanpa tahun. Luas lahan dan batas desa: BPS, Conggeang dalam Angka 2014.

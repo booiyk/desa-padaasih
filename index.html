@@ -26,6 +26,9 @@
 <link rel="preload" href="foto/pembuka-hp.webp" as="image" media="(max-width:500px)" fetchpriority="high">
 <link rel="preload" href="foto/pembuka.webp" as="image" media="(min-width:501px)" fetchpriority="high">
 <link rel="stylesheet" href="css/gaya.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","name":"Desa Padaasih, Conggeang, Sumedang","inLanguage":"id-ID","description":"Konsep panduan layanan warga dan wisata Desa Padaasih, bukan situs resmi desa.","about":{"@type":"Place","name":"Desa Padaasih","address":{"@type":"PostalAddress","addressLocality":"Conggeang, Sumedang","addressRegion":"Jawa Barat","addressCountry":"ID"}}}
+</script>
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -50,46 +53,46 @@
 
 <section id="layanan" aria-label="Layanan desa">
 <div class="pilih tab" role="group" aria-label="Pilih kelompok layanan"><button type="button" id="pilih-warga" data-pilih="warga" aria-pressed="true">Saya warga <svg class="ik" aria-hidden="true"><use href="#i-user"/></svg></button><button type="button" id="pilih-tamu" data-pilih="tamu" aria-pressed="false">Saya tamu <svg class="ik" aria-hidden="true"><use href="#i-hand-tap"/></svg></button></div>
-<form id="form-cari" role="search"><label class="sr" for="cari">Cari layanan atau tempat</label><input id="cari" type="search" placeholder="Cari layanan atau tempat" autocomplete="off"><button aria-label="Cari"><svg class="ik" aria-hidden="true"><use href="#i-magnifying-glass"/></svg></button></form>
-<p id="kabar-cari" role="status"></p>
+<form id="form-cari" role="search"><label class="sr" for="cari">Cari layanan atau tempat</label><input id="cari" type="search" placeholder="Cari layanan atau tempat" autocomplete="off" aria-controls="daftar-layanan" maxlength="100"><button aria-label="Cari"><svg class="ik" aria-hidden="true"><use href="#i-magnifying-glass"/></svg></button></form>
+<p id="kabar-cari" role="status" aria-atomic="true"></p>
 <ul class="baris" id="daftar-layanan">
-<li data-kata="sktm tidak mampu skck pengantar nikah menikah kawin cerai pindah kematian meninggal kehilangan ahli waris tanah izin keramaian sku usaha" data-g="warga"><details name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-scroll"/></svg><strong>Buat surat</strong><span>Surat pengantar, domisili, keterangan usaha</span></summary>
-<div class="urus"><div class="info"><p>Umumnya perlu KTP, KK, dan surat pengantar RT. Tanyakan dulu berkas lainnya supaya tidak bolak-balik.</p></div>
+<li data-kata="syarat persyaratan membuat pengurusan sktm tidak mampu skck pengantar nikah menikah kawin cerai pindah kematian meninggal kehilangan ahli waris tanah izin keramaian sku usaha" data-g="warga"><details id="layanan-surat" name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-scroll"/></svg><strong>Buat surat</strong><span>Surat pengantar, domisili, keterangan usaha</span></summary>
+<div class="urus"><div class="info"><p>Sebutkan jenis surat dan keperluan Anda. Tanyakan apakah perlu membawa KTP, KK, dan pengantar RT. Konfirmasikan juga biaya dan waktu penyelesaiannya sebelum datang.</p></div>
 <div class="pesan"><p>Pesan untuk kantor desa:</p><blockquote>Halo, saya warga Padaasih dan ingin membuat surat. Berkas apa yang perlu saya siapkan?</blockquote>
 <div class="aksi"><button type="button" class="salin">Salin pesan</button><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener">Instagram desa</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Kantor+Desa+Padaasih+Conggeang+Sumedang" target="_blank" rel="noopener">Arah ke kantor desa</a></div></div></div></details></li>
-<li data-kata="e-ktp ktp-el akte lahir kelahiran bayi anak kematian meninggal menikah cerai kia dukcapil hilang rusak pindah" data-g="warga"><details name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-identification-card"/></svg><strong>KTP, KK, akta</strong><span>Kartu keluarga, akta kelahiran, dan berkasnya</span></summary>
-<div class="urus"><div class="info"><dl><div><dt>KTP baru</dt><dd>KK, dan sudah 17 tahun atau menikah</dd></div><div><dt>KTP hilang</dt><dd>KK dan surat kehilangan dari polisi</dd></div><div><dt>Pisah KK</dt><dd>KK lama, KTP, dan formulir <span class="utuh">F-1.02</span></dd></div><div><dt>Akta lahir</dt><dd>Surat lahir, KK, buku nikah, KTP orang tua dan dua saksi</dd></div></dl>
-<p><a href="https://www.disdukcapil.sumedangkab.go.id/produk/headlayanan" target="_blank" rel="noopener">Syarat lengkap di Disdukcapil Sumedang</a></p></div>
+<li data-kata="syarat persyaratan buat membuat urus mengurus pengurusan ektp ktpel e-ktp ktp-el akte lahir kelahiran bayi anak kematian meninggal menikah cerai kia dukcapil hilang rusak pindah" data-g="warga"><details id="layanan-ktp-kk-akta" name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-identification-card"/></svg><strong>KTP, KK, akta</strong><span>Kartu keluarga, akta kelahiran, dan berkasnya</span></summary>
+<div class="urus"><div class="info"><dl><div><dt>KTP baru</dt><dd>KK, dan sudah 17 tahun atau menikah</dd></div><div><dt>KTP hilang</dt><dd>KK dan surat kehilangan dari polisi</dd></div><div><dt>Pisah KK</dt><dd>KK lama, KTP, dan formulir <span class="utuh">F-1.02</span></dd></div><div><dt>Akta lahir</dt><dd>Surat lahir, KK, buku nikah, KTP orang tua dan dua saksi</dd></div><div><dt>Akta kematian</dt><dd>Periksa persyaratan pencatatan kematian di layanan Disdukcapil atau tanyakan ke petugas desa.</dd></div></dl>
+<p><a href="https://www.disdukcapil.sumedangkab.go.id/produk/headlayanan" target="_blank" rel="noopener">Layanan dan persyaratan Disdukcapil Sumedang</a></p></div>
 <div class="pesan"><p>Pesan untuk kantor desa:</p><blockquote>Halo, saya warga Padaasih dan ingin mengurus KTP, KK, atau akta. Berkas apa yang perlu saya siapkan?</blockquote>
 <div class="aksi"><button type="button" class="salin">Salin pesan</button><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener">Instagram desa</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Kantor+Desa+Padaasih+Conggeang+Sumedang" target="_blank" rel="noopener">Arah ke kantor desa</a></div></div></div></details></li>
-<li data-kata="blt pkh bpnt sembako bpjs pip rutilahu bedah rumah" data-g="warga"><details name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-hand-heart"/></svg><strong>Bantuan sosial</strong><span>Bansos dan daftar penerima</span></summary>
+<li data-kata="cek penerima blt pkh bpnt sembako bpjs pip rutilahu bedah rumah" data-g="warga"><details id="layanan-bansos" name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-hand-heart"/></svg><strong>Bantuan sosial</strong><span>Bansos dan daftar penerima</span></summary>
 <div class="urus"><div class="info"><p>Cek nama Anda di situs resmi Kemensos. Siapkan NIK di KTP.</p>
 <p><a href="https://cekbansos.kemensos.go.id/" target="_blank" rel="noopener">Buka cekbansos.kemensos.go.id</a></p></div>
 <div class="pesan"><p>Pesan untuk kantor desa:</p><blockquote>Halo, saya warga Padaasih dan ingin bertanya soal bantuan sosial.</blockquote>
 <div class="aksi"><button type="button" class="salin">Salin pesan</button><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener">Instagram desa</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Kantor+Desa+Padaasih+Conggeang+Sumedang" target="_blank" rel="noopener">Arah ke kantor desa</a></div></div></div></details></li>
-<li data-kata="imunisasi vaksin bayi anak hamil timbang stunting bidan" data-g="warga"><details name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-baby"/></svg><strong>Posyandu</strong><span>Kesehatan ibu, balita, dan lansia</span></summary>
-<div class="urus"><div class="info"><p>Jadwalnya belum dimuat di sini, jadi tanyakan dulu sebelum datang.</p></div>
-<div class="pesan"><p>Pesan untuk kantor desa:</p><blockquote>Halo, saya warga Padaasih dan ingin bertanya jadwal posyandu.</blockquote>
+<li data-kata="jadwal jam lokasi jadwalnya kegiatan pos terpadu imunisasi vaksin bayi anak hamil timbang stunting bidan" data-g="warga"><details id="layanan-posyandu" name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-baby"/></svg><strong>Posyandu</strong><span>Kesehatan ibu, balita, dan lansia</span></summary>
+<div class="urus"><div class="info"><p><span id="jadwal-posyandu">Tanyakan jadwal terbaru kepada petugas desa.</span> <span class="js-saja">Pilih dusun untuk menyiapkan pertanyaan tentang hari, jam, dan lokasi kegiatan.</span></p><label for="dusun">Dusun</label><select id="dusun"><option value="">Semua dusun</option><option>Hambawang</option><option>Pendeuy</option><option>Tenjolaut</option></select><p class="kecil">Anda juga bisa bertanya kepada kader posyandu setempat.</p></div>
+<div class="pesan"><p>Pesan untuk kantor desa:</p><blockquote>Halo, kapan dan di mana posyandu berikutnya di Desa Padaasih? Apa yang perlu dibawa?</blockquote>
 <div class="aksi"><button type="button" class="salin">Salin pesan</button><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener">Instagram desa</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Kantor+Desa+Padaasih+Conggeang+Sumedang" target="_blank" rel="noopener">Arah ke kantor desa</a></div></div></div></details></li>
-<li data-kata="pengaduan lapor keluhan sampah lampu air" data-g="warga"><details name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-megaphone-simple"/></svg><strong>Sampaikan aduan</strong><span>Jalan rusak, irigasi, pelayanan kantor desa</span></summary>
-<div class="urus"><div class="info"><p>Kalau aduan ke desa belum ditanggapi, sampaikan lewat LAPOR!, layanan aduan resmi pemerintah.</p>
+<li data-kata="pengaduan lapor keluhan sampah lampu air" data-g="warga"><details id="layanan-aduan" name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-megaphone-simple"/></svg><strong>Sampaikan aduan</strong><span>Jalan rusak, irigasi, pelayanan kantor desa</span></summary>
+<div class="urus"><div class="info"><p>Cantumkan lokasi, waktu, dan uraian singkat kejadian. Jika aduan ke desa belum ditanggapi, sampaikan lewat LAPOR!, layanan aduan resmi pemerintah.</p>
 <p><a href="https://www.lapor.go.id/" target="_blank" rel="noopener">Buka lapor.go.id</a></p></div>
 <div class="pesan"><p>Pesan untuk kantor desa:</p><blockquote>Halo, saya warga Padaasih dan ingin menyampaikan aduan. Lokasi dan masalahnya:</blockquote>
 <div class="aksi"><button type="button" class="salin">Salin pesan</button><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener">Instagram desa</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Kantor+Desa+Padaasih+Conggeang+Sumedang" target="_blank" rel="noopener">Arah ke kantor desa</a></div></div></div></details></li>
-<li data-kata="dana desa transparansi keuangan" data-g="warga"><details name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-coins"/></svg><strong>Anggaran desa</strong><span>APBDes, rencana dan realisasi</span></summary>
-<div class="urus"><div class="info"><p>APBDes belum dimuat di sini. Capaian kerja desa bisa dilihat di SAKIP Desa milik Pemkab Sumedang.</p>
+<li data-kata="laporan apbdes apb perdes anggaran pendapatan belanja sakip dana desa transparansi keuangan" data-g="warga"><details id="layanan-anggaran" name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-coins"/></svg><strong>Anggaran desa</strong><span>APBDes, rencana dan realisasi</span></summary>
+<div class="urus"><div class="info"><p><span id="dokumen-anggaran">Minta salinan APBDes dan laporan realisasi ke kantor desa. Sebutkan tahun anggaran yang Anda perlukan.</span></p><p>Untuk melihat capaian kinerja desa, buka SAKIP Pemkab Sumedang.</p>
 <p><a href="https://e-officedesa.sumedangkab.go.id/dashboard_sakip/desa/476" target="_blank" rel="noopener">Buka SAKIP Desa Padaasih</a></p></div>
-<div class="pesan"><p>Pesan untuk kantor desa:</p><blockquote>Halo, saya warga Padaasih dan ingin melihat APBDes serta laporannya.</blockquote>
+<div class="pesan"><p>Pesan untuk kantor desa:</p><blockquote>Halo, bagaimana cara mendapatkan APBDes dan laporan realisasi anggaran Desa Padaasih untuk tahun berjalan?</blockquote>
 <div class="aksi"><button type="button" class="salin">Salin pesan</button><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener">Instagram desa</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Kantor+Desa+Padaasih+Conggeang+Sumedang" target="_blank" rel="noopener">Arah ke kantor desa</a></div></div></div></details></li>
 <li data-kata="peta" data-g="tamu"><a href="#jalur"><svg class="ik" aria-hidden="true"><use href="#i-path"/></svg><strong>Jalur Tenjolaut</strong><span>Wisata lima perhentian</span></a></li>
-<li data-kata="kepala desa kades penduduk sawah rt rw" data-g="tamu"><a href="#profil"><svg class="ik" aria-hidden="true"><use href="#i-map-trifold"/></svg><strong>Profil desa</strong><span>Luas, dusun, batas wilayah</span></a></li>
+<li data-kata="visi misi pemerintah perangkat statistik hambawang pendeuy tenjolaut kepala desa kades penduduk sawah rt rw" data-g="tamu"><a href="#profil-lengkap"><svg class="ik" aria-hidden="true"><use href="#i-map-trifold"/></svg><strong>Profil desa</strong><span>Luas, dusun, batas wilayah</span></a></li>
 <li data-kata="umkm oleh-oleh opak belanja" data-g="tamu"><a href="#produk"><svg class="ik" aria-hidden="true"><use href="#i-storefront"/></svg><strong>Buatan warga</strong><span>Olahan makanan, batu bata, kerajinan kayu</span></a></li>
-<li data-kata="acara jadwal kalender" data-g="tamu"><a href="#agenda"><svg class="ik" aria-hidden="true"><use href="#i-calendar-dots"/></svg><strong>Agenda desa</strong><span>Peringatan dan kegiatan umum</span></a></li>
-<li data-kata="skripsi kampus" data-g="tamu"><details name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-student"/></svg><strong>KKN dan riset</strong><span>Izin kegiatan mahasiswa dan penelitian</span></summary>
-<div class="urus"><div class="info"><p>Sebutkan nama kampus, jumlah peserta, dan tanggal kegiatannya.</p></div>
+<li data-kata="acara jadwal kalender" data-g="tamu"><a href="#agenda"><svg class="ik" aria-hidden="true"><use href="#i-calendar-dots"/></svg><strong>Agenda desa</strong><span>Kalender peringatan tahunan</span></a></li>
+<li data-kata="skripsi kampus" data-g="tamu"><details id="layanan-kkn" name="layanan"><summary><svg class="ik" aria-hidden="true"><use href="#i-student"/></svg><strong>KKN dan riset</strong><span>Izin kegiatan mahasiswa dan penelitian</span></summary>
+<div class="urus"><div class="info"><p>Siapkan nama kampus, topik, jumlah peserta, lokasi, dan tanggal kegiatan. Tanyakan tata cara pengajuan izin dan surat pengantar yang diperlukan.</p></div>
 <div class="pesan"><p>Pesan untuk kantor desa:</p><blockquote>Halo, saya ingin menanyakan izin kegiatan KKN atau penelitian di Desa Padaasih.</blockquote>
 <div class="aksi"><button type="button" class="salin">Salin pesan</button><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener">Instagram desa</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Kantor+Desa+Padaasih+Conggeang+Sumedang" target="_blank" rel="noopener">Arah ke kantor desa</a></div></div></div></details></li>
-<li data-kata="telepon whatsapp wa jam buka lokasi" data-g="tamu"><a href="#kontak"><svg class="ik" aria-hidden="true"><use href="#i-map-pin"/></svg><strong>Alamat kantor</strong><span>Kontak dan arah ke kantor desa</span></a></li>
+<li data-kata="nomor no telp telpon hp email surel instagram facebook ig operasional kerja layanan pelayanan tutup telepon whatsapp wa jam buka lokasi" data-g="tamu"><a href="#kontak"><svg class="ik" aria-hidden="true"><use href="#i-map-pin"/></svg><strong>Alamat kantor</strong><span>Kontak dan arah ke kantor desa</span></a></li>
 <li data-g="tempat"><a href="#perhentian-1"><svg class="ik" aria-hidden="true"><use href="#i-house-line"/></svg><strong>Rumah panggung lama</strong><span>Jalur Tenjolaut, perhentian 1</span></a></li>
 <li data-g="tempat"><a href="#perhentian-2"><svg class="ik" aria-hidden="true"><use href="#i-flower"/></svg><strong>Pohon bungur tua</strong><span>Jalur Tenjolaut, perhentian 2</span></a></li>
 <li data-g="tempat"><a href="#perhentian-3"><svg class="ik" aria-hidden="true"><use href="#i-mountains"/></svg><strong>Petilasan Rangga Gempol II</strong><span>Jalur Tenjolaut, perhentian 3</span></a></li>
@@ -104,7 +107,7 @@
 <section id="kabar" class="geser">
 <div class="teks">
 <h2>Kabar terbaru</h2>
-<p>Kabar dari warga dan hari penting yang akan datang. Foto berita hanya ilustrasi, bukan foto kejadiannya.</p>
+<p>Berita tentang desa dan peringatan tahunan. Foto berita hanya ilustrasi, bukan foto kejadiannya.</p>
 <div class="saring" role="group" aria-label="Saring kartu"><button type="button" class="pil kuning" data-saring="agenda" aria-pressed="false">Agenda</button><button type="button" class="pil" data-saring="kabar" aria-pressed="false">Kabar</button></div>
 </div>
 <div class="panah"><button type="button" id="kabar-maju" aria-label="Kartu berikutnya"><svg class="ik" aria-hidden="true"><use href="#i-arrow-right"/></svg></button><button type="button" id="kabar-mundur" aria-label="Kartu sebelumnya" disabled><svg class="ik" aria-hidden="true"><use href="#i-arrow-left"/></svg></button></div>
@@ -185,15 +188,23 @@
 <div class="fakta">
 <h2>Hampir separuh desa ini sawah</h2>
 <ul><li><svg class="ik" aria-hidden="true"><use href="#i-plant"/></svg><span><strong>415</strong> hektare sawah</span></li><li><svg class="ik" aria-hidden="true"><use href="#i-tree-palm"/></svg><span><strong>302</strong> hektare kebun</span></li><li><svg class="ik" aria-hidden="true"><use href="#i-house-line"/></svg><span><strong>214</strong> hektare lainnya</span></li><li><svg class="ik" aria-hidden="true"><use href="#i-user"/></svg><span><strong>3.476</strong> penduduk</span></li></ul>
-<p class="kecil">Luas dari BPS, 2014. Penduduk dari Pemkab Sumedang.</p>
+<p class="kecil">Luas dari BPS (2014). Tahun data penduduk tidak tercantum di sumber Pemkab.</p>
 <button type="button" class="pil" id="tombol-profil" aria-expanded="false" aria-controls="profil-lengkap">Profil lengkap</button>
 </div>
 </section>
 
 <section id="profil-lengkap" aria-label="Profil lengkap">
 <p>Padaasih berjarak sekitar empat kilometer dari pusat Kecamatan Conggeang. Anak-anak sungainya mengalir ke Cipelang.</p>
+<div class="lahan">
+<strong>Penggunaan lahan pada 2014</strong>
+<div class="proporsi" aria-hidden="true"><i></i><i></i><i></i></div>
+<ul><li>Sawah <strong>44,6%</strong></li><li>Kebun <strong>32,4%</strong></li><li>Lainnya <strong>23,0%</strong></li></ul>
+</div>
 <dl>
-<div><dt>Kepala desa</dt><dd>Wiyatno, masa jabatan 2026–2034. <a href="https://sumedangtandang.com/warta/hasil-pilkades-padaasih-wiyatno-menang" target="_blank" rel="noopener">Hasil pilkades</a> dan <a href="https://www.radarsumedang.id/2026/12/05/93-kepala-desa-dilantik-harapan-baru-untuk-kesejahteraan-masyarakat-desa/" target="_blank" rel="noopener">pelantikan</a></dd></div>
+<div><dt>Visi</dt><dd>Padaasih SMART</dd></div>
+<div><dt>Misi</dt><dd>Mewujudkan kesejahteraan warga dengan memenuhi kebutuhan lahir dan batin melalui pelayanan desa.</dd></div>
+<div><dt>Tujuan</dt><dd>Meningkatkan kemampuan perangkat desa agar layanan lebih efektif dan merata. <a href="https://desapadaasih.sumedangkab.go.id/profil" target="_blank" rel="noopener">Profil di portal Pemkab</a></dd></div>
+<div><dt>Hasil pilkades</dt><dd>Wiyatno terpilih untuk periode 2026–2034. <a href="https://sumedangtandang.com/warta/hasil-pilkades-padaasih-wiyatno-menang" target="_blank" rel="noopener">Hasil pilkades</a> dan <a href="https://www.radarsumedang.id/2026/12/05/93-kepala-desa-dilantik-harapan-baru-untuk-kesejahteraan-masyarakat-desa/" target="_blank" rel="noopener">pelantikan</a></dd></div>
 <div><dt>Penduduk</dt><dd>1.749 perempuan dan 1.727 laki-laki</dd></div>
 <div><dt>Dusun</dt><dd>Hambawang, Pendeuy, dan Tenjolaut (7&nbsp;RW, 35&nbsp;RT)</dd></div>
 <div><dt>Ketinggian</dt><dd>395 meter</dd></div>
@@ -212,11 +223,22 @@
 <li><div class="pos"><p class="kop"><svg class="tanda" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 15C15 5 29 3 45 6"/><path d="M3 26C16 15 30 13 45 17"/><path d="M3 37C17 26 31 24 45 28"/></svg><span><strong>Olahan makanan</strong><small>Foto sementara</small></span></p><p>Opak ketan, camilan khas Sunda.</p><p><a href="#tanya" data-tanya="Halo, saya ingin membeli olahan makanan buatan warga Padaasih. Siapa yang bisa saya hubungi?">Tanya cara membeli</a></p><img src="foto/opak.webp" alt="Lima keping opak ketan di piring" loading="lazy" width="483" height="456"></div></li>
 <li><div class="pos"><p class="kop"><svg class="tanda" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 15C15 5 29 3 45 6"/><path d="M3 26C16 15 30 13 45 17"/><path d="M3 37C17 26 31 24 45 28"/></svg><span><strong>Batu bata</strong><small>Foto sementara</small></span></p><p>Dicetak lalu dijemur sebelum dibakar.</p><p><a href="#tanya" data-tanya="Halo, saya ingin membeli batu bata buatan warga Padaasih. Siapa yang bisa saya hubungi?">Tanya cara membeli</a></p><img src="foto/bata.webp" alt="Batu bata mentah dijemur berjajar" loading="lazy" width="500" height="472"></div></li>
 <li><div class="pos"><p class="kop"><svg class="tanda" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 15C15 5 29 3 45 6"/><path d="M3 26C16 15 30 13 45 17"/><path d="M3 37C17 26 31 24 45 28"/></svg><span><strong>Kerajinan kayu</strong><small>Foto sementara</small></span></p><p>Dikerjakan di bengkel warga.</p><p><a href="#tanya" data-tanya="Halo, saya ingin membeli kerajinan kayu buatan warga Padaasih. Siapa yang bisa saya hubungi?">Tanya cara membeli</a></p><img src="foto/kayu.webp" alt="Perajin mengukur rangka kayu di bengkel" loading="lazy" width="483" height="456"></div></li>
-<li><div class="pos ajak"><h3>Punya usaha di Padaasih?</h3><p>Daftarkan supaya tampil di sini.</p><a class="pil kuning" href="#tanya" data-tanya="Halo, saya warga Padaasih dan ingin mendaftarkan usaha saya.">Daftarkan usaha</a></div></li>
+<li><div class="pos ajak"><h3>Punya usaha di Padaasih?</h3><p>Tanyakan cara menampilkan usaha Anda di sini.</p><a class="pil kuning" href="#tanya" data-tanya="Halo, saya warga Padaasih dan ingin mendaftarkan usaha saya.">Tanya cara mendaftar</a></div></li>
 </ul>
 </section>
 </div>
 </div>
+<section id="panduan" aria-labelledby="judul-panduan">
+<div><h2 id="judul-panduan">Sebelum ke kantor desa</h2>
+<p>Temukan layanan yang sesuai dan siapkan pertanyaan untuk petugas.</p></div>
+<div class="jawaban">
+<details><summary>Apa yang perlu saya bawa?</summary><p>Pilih <a href="#layanan-surat">surat desa</a> atau <a href="#layanan-ktp-kk-akta">KTP, KK, dan akta</a>. Konfirmasikan dokumen asli, salinan, biaya, dan lama proses dengan petugas.</p></details>
+<details><summary>Kapan kantor buka?</summary><p id="jam-panduan">Jam layanan belum terkonfirmasi. Tanyakan hari dan jam buka sebelum berangkat, terutama menjelang libur.</p><a href="#tanya" data-tanya="Halo, pada hari dan jam berapa kantor Desa Padaasih melayani warga minggu ini?">Siapkan pertanyaan tentang jam buka</a></details>
+<details><summary>Bisakah saya mengajukan surat di sini?</summary><p>Halaman ini menyediakan panduan. Untuk mengajukan surat, hubungi <a href="#kontak">kantor desa</a>. Menyalin pesan belum mengirim permohonan. Jangan kirim NIK atau foto dokumen lewat media sosial.</p></details>
+<details><summary>Di mana saya bisa melihat anggaran?</summary><p>Buka <a href="#layanan-anggaran">Anggaran desa</a> untuk informasi APBDes, laporan realisasi, dan tautan capaian kinerja.</p></details>
+<details><summary>Bagaimana cara menyampaikan aduan?</summary><p>Buka <a href="#layanan-aduan">Sampaikan aduan</a> untuk menyiapkan pesan atau menuju LAPOR!. Simpan nomor laporan bila kanal yang Anda gunakan memberikannya.</p></details>
+</div>
+</section>
 </main>
 
 <footer id="kontak">
@@ -224,15 +246,18 @@
 <p class="cap"><svg class="tanda" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 15C15 5 29 3 45 6"/><path d="M3 26C16 15 30 13 45 17"/><path d="M3 37C17 26 31 24 45 28"/></svg><strong>Desa Padaasih</strong><span>Conggeang, Sumedang</span></p>
 <div><h2>Kantor Desa Padaasih</h2><p>Jl. Hambawang–Cibogo No. 01, Dusun Hambawang RT 05 RW 02, Conggeang, Sumedang 45391</p>
 <ul><li><a href="https://www.google.com/maps/search/?api=1&amp;query=Kantor+Desa+Padaasih+Conggeang+Sumedang" target="_blank" rel="noopener"><svg class="ik" aria-hidden="true"><use href="#i-map-pin"/></svg>Arah ke kantor desa</a></li><li><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener"><svg class="ik" aria-hidden="true"><use href="#i-instagram-logo"/></svg>@desa_padaasih</a></li></ul>
-<!-- ISI DATA KANTOR DI SINI, di antara <dd> dan </dd>. Baris yang kosong tidak tampil.
-     Tulis nomor WhatsApp apa adanya, misalnya 0812-3456-7890: tombol "Salin pesan" otomatis menjadi "Kirim lewat WhatsApp". -->
+<ul><li><a href="mailto:padaasihdesa@yahoo.com">padaasihdesa@yahoo.com</a></li><li><a href="https://www.facebook.com/desapadaasih212" target="_blank" rel="noopener">Facebook desa</a></li></ul>
+<p class="kecil"><a href="https://www.sumedangkab.go.id/skpd" target="_blank" rel="noopener">Direktori Pemkab Sumedang</a></p>
+<!-- Isi data resmi sesuai README. Jangan menebak nomor, tanggal, atau tautan. -->
 <dl>
-<div><dt>Jam layanan</dt><dd>Tanyakan lewat Instagram desa sebelum datang</dd></div>
-<div><dt>WhatsApp</dt><dd id="nomor"></dd></div>
-<div><dt>APBDes</dt><dd></dd></div>
+<div><dt>Jam layanan</dt><dd id="jam"><a href="#tanya" data-tanya="Halo, boleh tahu jadwal pelayanan kantor Desa Padaasih minggu ini?">Tanyakan jam buka</a></dd></div>
+<div><dt>WhatsApp</dt><dd id="nomor">Belum terverifikasi</dd></div>
+<div><dt>APBDes</dt><dd id="apbdes"><a href="#layanan-anggaran">Cara meminta dokumen</a></dd></div>
 </dl></div>
-<div><h2>Langsung ke</h2><ul class="cepat"><li><a href="#layanan">Layanan desa</a></li><li><a href="#agenda">Agenda desa</a></li><li><a href="#jalur">Jalur Tenjolaut</a></li><li><a href="#profil">Profil desa</a></li></ul></div>
-<form id="tanya"><h2><label for="isi-tanya">Tanya kantor desa</label></h2><textarea id="isi-tanya" rows="3" placeholder="Tulis pertanyaan Anda"></textarea><div class="aksi"><button class="pil">Salin pesan</button><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener">Instagram desa</a></div><p class="kecil" id="status-tanya" role="status">Tombol ini hanya menyalin. Kirim pesannya lewat Instagram desa atau bawa ke kantor.</p></form>
+<div><h2>Langsung ke</h2><ul class="cepat"><li><a href="#layanan">Layanan desa</a></li><li><a href="#agenda">Agenda desa</a></li><li><a href="#jalur">Jalur Tenjolaut</a></li><li><a href="#profil">Profil desa</a></li><li><a href="#panduan">Panduan warga</a></li><li><a href="#layanan-posyandu">Posyandu</a></li></ul></div>
+<form id="tanya"><h2><label for="isi-tanya">Tanya kantor desa</label></h2><textarea id="isi-tanya" rows="4" maxlength="1200" aria-describedby="privasi" placeholder="Tulis pertanyaan Anda"></textarea>
+<p id="privasi" class="kecil">Hindari NIK, nomor KK, dan data pribadi.</p>
+<fieldset id="pilihan-draf" hidden><legend>Gunakan pesan baru?</legend><p id="contoh-draf"></p><button type="button" id="ganti-draf">Ganti pesan</button><button type="button" id="jaga-draf">Pertahankan tulisan</button></fieldset><div class="aksi"><button type="submit" class="pil">Salin pesan</button><a id="surel" href="mailto:padaasihdesa@yahoo.com">Buka email</a><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener">Instagram desa</a></div><p class="kecil" id="status-tanya" role="status">Salin lalu tempel pesan di Instagram, atau buka email dan kirim dari aplikasi Anda.</p></form>
 </div>
 <details class="kredit"><summary>Semua foto masih sementara. Lihat kredit foto</summary>
 <p>Dari Wikimedia Commons, sudah dipotong dan dirapikan. Mozaik di bagian profil dan gambar pratinjau tautan disusun dari foto-foto ini, berlisensi CC BY-SA 4.0.</p>
@@ -257,7 +282,7 @@
 <dialog id="galeri" aria-label="Foto Jalur Tenjolaut">
 <div class="rel" id="rel" tabindex="0" role="group" aria-label="Foto, geser untuk melihat yang lain"></div>
 <div class="bilah"><button type="button" id="foto-mundur">Sebelumnya</button><p id="foto-posisi" aria-live="polite"></p><button type="button" id="foto-maju">Berikutnya</button></div>
-<button type="button" id="foto-tutup">Tutup</button>
+<button type="button" id="foto-bagikan" aria-live="polite">Salin tautan</button><button type="button" id="foto-tutup">Tutup</button>
 </dialog>
 <!-- Kalau skrip gagal diunduh atau browser terlalu lama, halaman kembali ke versi tanpa skrip. -->
 <script src="js/situs.js" onload="this.k=document.documentElement.classList;this.k.contains('siap')||this.k.remove('js')" onerror="document.documentElement.classList.remove('js')"></script>
