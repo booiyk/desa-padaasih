@@ -1,5 +1,3 @@
-const WA = ''; // Nomor WhatsApp desa, contoh: '6281234567890'. Kosong = tombol "Salin pesan".
-
 {
   const $ = (s, e = document) => e.querySelector(s);
   const $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -25,20 +23,35 @@ const WA = ''; // Nomor WhatsApp desa, contoh: '6281234567890'. Kosong = tombol 
     new IntersectionObserver(([x]) => kepala.classList.toggle('di-foto', x.isIntersecting)).observe($('.konsep'));
   });
 
-  /* Layanan: pilih kelompok, cari, salin pesan */
+  /* Layanan: pilih kelompok, cari, buka jawabannya */
   coba(() => {
-    const baris = $$('#daftar-layanan > li'), cari = $('#cari'), kabar = $('#kabar-cari'), pilihan = $$('[data-pilih]');
+    const daftar = $('#daftar-layanan'), baris = [...daftar.children], cari = $('#cari'), kabar = $('#kabar-cari'), pilihan = $$('[data-pilih]');
+    const isiBaris = baris.map((li) => `${$('summary, a', li).textContent} ${li.dataset.kata || ''}`.toLowerCase());
+    const rinci = $$('details', daftar).map((d) => [d, $('.urus', d)]), panel = document.createElement('li');
+    panel.id = 'panel';
     let grup = 'warga';
+
+    // Jawaban pindah ke panel selebar halaman, tepat di bawah baris ikon yang diketuk.
+    let terbuka = null;
+    const atur = () => {
+      const kini = rinci.find(([d]) => d.open && !d.parentNode.hidden)?.[0] || null;
+      if (kini === terbuka) return false;
+      for (const [d, isi] of rinci) if (d !== kini) d.append(isi); else panel.replaceChildren(isi);
+      if (kini) kini.parentNode.after(panel); else panel.remove();
+      terbuka = kini;
+      return true;
+    };
     const tampil = () => {
-      const q = cari.value.trim().toLowerCase();
+      const kata = cari.value.toLowerCase().split(/\s+/).filter(Boolean);
       let n = 0;
-      for (const li of baris) {
-        const ada = q ? $('summary, a', li).textContent.toLowerCase().includes(q) : li.dataset.g === grup;
+      baris.forEach((li, i) => {
+        const ada = kata.length ? kata.every((k) => isiBaris[i].includes(k)) : li.dataset.g === grup;
         li.hidden = !ada;
         n += ada;
-      }
-      kabar.textContent = !q ? '' : n ? `${n} hasil` : 'Tidak ditemukan. Coba kata lain, atau tanyakan langsung ke kantor desa.';
-      for (const b of pilihan) b.setAttribute('aria-pressed', !q && b.dataset.pilih === grup);
+      });
+      kabar.textContent = !kata.length ? '' : n ? `${n} hasil` : 'Tidak ditemukan. Coba kata lain, atau tanyakan ke kantor desa di bagian bawah halaman.';
+      for (const b of pilihan) b.setAttribute('aria-pressed', !kata.length && b.dataset.pilih === grup);
+      atur();
     };
     cari.oninput = tampil;
     $('#form-cari').onsubmit = (e) => {
@@ -46,57 +59,64 @@ const WA = ''; // Nomor WhatsApp desa, contoh: '6281234567890'. Kosong = tombol 
       $('summary, a', baris.find((li) => !li.hidden) || cari.form)?.focus();
     };
     for (const b of pilihan) b.onclick = () => { grup = b.dataset.pilih; cari.value = ''; tampil(); };
+    for (const [d] of rinci) d.addEventListener('toggle', () => {
+      if (d.open) for (const [x] of rinci) if (x !== d) x.open = false;
+      const kini = rinci.find(([x]) => x.open)?.[0], atas = kini?.getBoundingClientRect().top;
+      // Menutup yang lama dan membuka yang baru memicu dua kejadian; menggulir dua kali akan saling membatalkan.
+      if (!atur() || !kini) return;
+      // Ikon yang diketuk tetap di tempatnya, lalu jawabannya digulir sampai terlihat.
+      const geser = kini.getBoundingClientRect().top - atas;
+      if (geser) scrollBy({ top: geser, behavior: 'instant' });
+      panel.scrollIntoView({ block: 'nearest' });
+    });
     tampil();
+  });
 
-    // Isi layanan yang dibuka pindah ke panel selebar halaman di bawah baris ikon.
-    const panel = $('#panel'), rinci = $$('details', $('#daftar-layanan')).map((d) => [d, $('.urus', d)]);
-    const atur = () => { for (const [d, isi] of rinci) (d.open && !d.closest('li').hidden ? panel : d).append(isi); };
-    for (const [d] of rinci) d.addEventListener('toggle', atur);
-    cari.addEventListener('input', atur);
-    for (const b of pilihan) b.addEventListener('click', atur);
+  /* Pesan untuk kantor desa: lewat WhatsApp kalau nomornya sudah diisi di kaki halaman, kalau belum disalin */
+  coba(() => {
+    const nomor = $('#nomor'), angka = nomor.textContent.replace(/\D/g, '').replace(/^(62|0)/, '');
+    const wa = (teks) => `https://wa.me/62${angka}${teks ? `?text=${encodeURIComponent(teks)}` : ''}`;
+    const tautan = (teks, href, kelas = '') => Object.assign(document.createElement('a'), { textContent: teks, href, className: kelas, target: '_blank', rel: 'noopener' });
+    const salin = async (teks, tandai) => {
+      try { await navigator.clipboard.writeText(teks); return true; } catch { tandai(); return false; }
+    };
+    if (angka) nomor.replaceChildren(tautan(nomor.textContent.trim(), wa()));
 
     for (const b of $$('.salin')) {
       const kutipan = $('blockquote', b.closest('.urus'));
-      if (WA) {
-        const a = document.createElement('a');
-        a.className = 'kirim';
-        a.href = `https://wa.me/${WA}?text=${encodeURIComponent(kutipan.textContent)}`;
-        a.target = '_blank';
-        a.rel = 'noopener';
-        a.textContent = 'Kirim lewat WhatsApp';
-        b.replaceWith(a);
-        continue;
-      }
+      if (angka) { b.replaceWith(tautan('Kirim lewat WhatsApp', wa(kutipan.textContent), 'kirim')); continue; }
       b.onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(kutipan.textContent);
-          b.textContent = 'Pesan tersalin';
-        } catch {
-          getSelection().selectAllChildren(kutipan);
-          b.textContent = 'Pesan ditandai, salin manual';
-        }
+        b.textContent = await salin(kutipan.textContent, () => getSelection().selectAllChildren(kutipan)) ? 'Pesan tersalin' : 'Pesan ditandai, salin manual';
         setTimeout(() => { b.textContent = 'Salin pesan'; }, 2500);
       };
     }
-    if (WA) $('#nomor').textContent = '+' + WA;
 
-    // Tanya kantor desa: salin tulisan, atau buka WhatsApp kalau nomornya sudah diisi.
     const tanya = $('#isi-tanya'), status = $('#status-tanya');
-    if (WA) { $('#tanya button').textContent = 'Kirim lewat WhatsApp'; status.textContent = 'WhatsApp terbuka dengan pesan Anda.'; }
+    if (angka) { $('#tanya button').textContent = 'Kirim lewat WhatsApp'; status.textContent = 'WhatsApp terbuka dengan pesan Anda.'; }
     $('#tanya').onsubmit = async (e) => {
       e.preventDefault();
       const teks = tanya.value.trim();
       if (!teks) { status.textContent = 'Tulis dulu pertanyaannya.'; tanya.focus(); return; }
-      if (WA) { open(`https://wa.me/${WA}?text=${encodeURIComponent(teks)}`, '_blank', 'noopener'); return; }
-      try {
-        await navigator.clipboard.writeText(teks);
-        status.textContent = 'Pesan tersalin. Kirim lewat Instagram desa atau bawa ke kantor desa.';
-      } catch {
-        tanya.select();
-        status.textContent = 'Pesan ditandai, salin manual.';
-      }
+      if (angka) { open(wa(teks), '_blank', 'noopener'); return; }
+      status.textContent = await salin(teks, () => tanya.select()) ? 'Pesan tersalin. Tempel di Instagram desa, atau bawa ke kantor.' : 'Pesan ditandai, salin manual.';
     };
     for (const a of $$('[data-tanya]')) a.addEventListener('click', () => { tanya.value = a.dataset.tanya; });
+  });
+
+  /* Agenda: yang sudah lewat hilang, sisanya diberi kalender kecil */
+  coba(() => {
+    const hari = new Date().toLocaleDateString('sv'); // tahun-bulan-tanggal, sama dengan isi datetime
+    const BULAN = 'Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember'.split(' ');
+    for (const t of $$('.acara time')) {
+      const kartu = t.parentNode, [th, bl, tgl] = t.dateTime.split('-').map(Number);
+      if (t.dateTime < hari) { kartu.remove(); continue; }
+      const isi = [...'SSRKJSM'].map((h) => `<i>${h}</i>`);
+      for (let n = (new Date(th, bl - 1, 1).getDay() + 6) % 7; n > 0; n--) isi.push('<span></span>');
+      for (let n = 1; n <= new Date(th, bl, 0).getDate(); n++) isi.push(n === tgl ? `<b>${n}</b>` : `<span>${n}</span>`);
+      kartu.insertAdjacentHTML('beforeend', `<div class="bulan" aria-hidden="true"><p>${BULAN[bl - 1]} ${th}</p><div>${isi.join('')}</div></div>`);
+    }
+    const awal = $('.acara');
+    if (awal) awal.id = 'agenda'; else $('.saring').hidden = true;
   });
 
   /* Kartu geser: tombol panah dan saringan */
@@ -127,7 +147,7 @@ const WA = ''; // Nomor WhatsApp desa, contoh: '6281234567890'. Kosong = tombol 
     for (const b of saring) b.onclick = () => pakai(b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.saring);
     for (const a of $$('a[href="#agenda"]')) a.addEventListener('click', (e) => {
       e.preventDefault();
-      pakai('agenda');
+      pakai($('.acara') ? 'agenda' : '');
       $('#kabar').scrollIntoView();
     });
   });
@@ -191,6 +211,18 @@ const WA = ''; // Nomor WhatsApp desa, contoh: '6281234567890'. Kosong = tombol 
     document.fonts.load('900 40px Elsie').then(() => coba(belah), () => {});
   });
 
+  /* Profil lengkap */
+  coba(() => {
+    const tombol = $('#tombol-profil'), isi = $('#profil-lengkap');
+    const buka = (ya) => {
+      isi.hidden = !ya;
+      tombol.setAttribute('aria-expanded', ya);
+      tombol.textContent = ya ? 'Tutup profil' : 'Profil lengkap';
+    };
+    tombol.onclick = () => { buka(isi.hidden); if (!isi.hidden) isi.scrollIntoView({ block: 'nearest' }); };
+    buka(false);
+  });
+
   /* Jalur Tenjolaut: garis rute mengikuti geseran kartu */
   coba(() => {
     const rute = $('#rute'), langkah = $('#langkah'), alam = $('#alam'), rel = $('#perhentian'), posisi = $('#posisi');
@@ -241,8 +273,9 @@ const WA = ''; // Nomor WhatsApp desa, contoh: '6281234567890'. Kosong = tombol 
     for (const a of $$('#daftar-layanan a[href^="#perhentian-"]')) a.addEventListener('click', (e) => { e.preventDefault(); $('#jalur').scrollIntoView(); ke(a.hash.slice(-1) - 1); });
     rel.addEventListener('scroll', () => { antre ||= requestAnimationFrame(gambar); }, { passive: true });
     kurangi.addEventListener('change', gambar);
-    new ResizeObserver(ukur).observe(rel);
-    addEventListener('resize', ukur);
+    const amati = new ResizeObserver(ukur);
+    amati.observe(rel);
+    amati.observe(alam.parentNode);
     ukur();
   });
 
@@ -257,7 +290,7 @@ const WA = ''; // Nomor WhatsApp desa, contoh: '6281234567890'. Kosong = tombol 
 
     const foto = bingkai.map((a) => {
       const f = document.createElement('figure'), img = $('img', a).cloneNode(), c = document.createElement('figcaption'), s = document.createElement('strong'), t = document.createElement('p'), k = document.createElement('small');
-      img.loading = 'lazy';
+      img.sizes = '100vw';
       s.textContent = $('h3', a.parentNode).textContent;
       k.textContent = `${$('.kecil', a.parentNode).textContent}. ${a.dataset.kredit}`;
       t.textContent = a.parentNode.lastElementChild.textContent;
@@ -292,7 +325,9 @@ const WA = ''; // Nomor WhatsApp desa, contoh: '6281234567890'. Kosong = tombol 
 
     const buka = (n, riwayat) => {
       if (kotak.open) return;
-      const dari = $('img', bingkai[n]).getBoundingClientRect();
+      const kecil = $('img', bingkai[n]), dari = kecil.getBoundingClientRect();
+      // Selama foto besar masih diunduh, foto kecil yang sudah ada mengisi tempatnya.
+      if (kecil.currentSrc) foto[n].style.background = `url("${kecil.currentSrc}") 0 0/100% 100%`;
       letak = riwayat ? scrollY : null;
       kotak.showModal();
       geser(n, false);
@@ -353,4 +388,6 @@ const WA = ''; // Nomor WhatsApp desa, contoh: '6281234567890'. Kosong = tombol 
     for (const j of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(j, () => { if (!kotak.open) letak = null; }, { passive: true, capture: true });
     if (dariHash()) buka(dariHash() - 1, false);
   });
+
+  window.situsSiap = true;
 }
