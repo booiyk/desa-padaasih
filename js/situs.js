@@ -6,6 +6,19 @@
   // Satu bagian yang gagal tidak boleh mematikan bagian lain.
   const coba = (f) => { try { f(); } catch (e) { console.error(e); } };
 
+  // Satu entri riwayat per tujuan. Pergeseran dalam satu bagian cukup mengganti fragmen.
+  const alamatBagian = (id, tambah = false) => {
+    const hash = '#' + id;
+    if (location.hash !== hash) history[tambah ? 'pushState' : 'replaceState'](history.state, '', hash);
+  };
+  const klikBiasa = (e) => !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0;
+  const fokusBagian = (el) => {
+    if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'start' });
+  };
+  const galeriTerbuka = () => $('#galeri').open;
+
   /* Kepala dan menu */
   coba(() => {
     const kepala = $('#kepala'), tombol = $('#tombol-menu');
@@ -16,7 +29,12 @@
     };
     tombol.onclick = () => buka(!kepala.classList.contains('buka-menu'));
     $('#menu').addEventListener('click', (e) => { if (e.target.closest('a')) buka(false); });
-    document.addEventListener('click', (e) => { if (!kepala.contains(e.target)) buka(false); });
+    const diLuar = (e) => {
+      if (kepala.classList.contains('buka-menu') && !kepala.contains(e.target)) buka(false);
+    };
+    document.addEventListener('click', diLuar);
+    document.addEventListener('focusin', diLuar);
+    matchMedia('(min-width:1000px)').addEventListener('change', () => buka(false));
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && kepala.classList.contains('buka-menu')) { buka(false); tombol.focus(); }
     });
@@ -36,13 +54,31 @@
     return a.slice(i + 1) === b.slice(i + 1) ||
       (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
   };
+  // Istilah sehari-hari disamakan sebelum mencocokkan kata layanan.
+  const padanan = {
+    bikin:'buat', pembuatan:'buat', membuat:'buat', membuatkan:'buat',
+    mengurus:'urus', pengurusan:'urus', ngurus:'urus', ngurusin:'urus',
+    persyaratan:'syarat', syaratnya:'syarat', berkasnya:'berkas', jadwalnya:'jadwal',
+    kontaknya:'kontak', mendaftar:'daftar', pendaftaran:'daftar', ktpel:'ktp', ektp:'ktp',
+    jamnya:'jam', jamkerja:'jam', adukan:'aduan', laporan:'lapor', rusaknya:'rusak',
+    anggarannya:'anggaran', alamatnya:'alamat', akte:'akta', kehilangan:'hilang',
+    nomer:'nomor', telpon:'telepon', tlp:'telepon', telfon:'telepon', balai:'kantor',
+    syarat2:'syarat', penerbitan:'buat', ganti:'ubah', perbaiki:'ubah'
+  };
+  const umum = new Set('cara untuk bagaimana gimana di dan atau apa apakah mau saya ingin ke dong ya yang tentang berapa kapan pada desa padaasih tahun ada bisa tolong minta mohon lihat dimana dusun dari hari nya'.split(' '));
+  const kataCari = (s) => pecah(s).map((k) => Object.hasOwn(padanan,k) ? padanan[k] : k);
+  const pertanyaan = (s) => {
+    const kata = kataCari(s);
+    const isi = kata.filter((k) => !umum.has(k) && !/^20\d{2}$/.test(k));
+    return isi.length ? isi : kata;
+  };
   function cariLayanan(kata, indeks) {
     const cocok = (uji) => indeks.map((entri) => kata.every((k) => entri.some((s) => uji(k, s))));
     const tepat = cocok((k, s) => k === s);
     if (tepat.some(Boolean)) return tepat;
     const awalan = cocok((k, s) => k === s || (k.length >= 3 && s.startsWith(k)));
     if (awalan.some(Boolean)) return awalan;
-    return cocok((k, s) => k === s || mirip(k, s));
+    return cocok((k, s) => k === s || (k.length >= 3 && s.startsWith(k)) || mirip(k, s));
   }
 
   // Hanya URL halaman yang dibagikan, tanpa parameter atau isi formulir.
@@ -62,8 +98,8 @@
   /* Layanan: pilih kelompok, cari, buka jawabannya */
   coba(() => {
     const daftar = $('#daftar-layanan'), baris = [...daftar.children], cari = $('#cari'), kabar = $('#kabar-cari'), pilihan = $$('[data-pilih]');
-    const isiBaris = baris.map((li) => pecah([
-      ...$$('strong, summary > span, a > span, dt', li).map((e) => e.textContent),
+    const isiBaris = baris.map((li) => kataCari([
+      ...$$('strong, summary > span, a > span, dt, select option', li).map((e) => e.textContent),
       li.dataset.kata || ''
     ].join(' ')));
     const rinci = $$('details', daftar).map((d) => [d, $('.urus', d)]), panel = document.createElement('li');
@@ -81,8 +117,12 @@
       return true;
     };
     const tampil = () => {
-      const kata = pecah(cari.value).filter((k) => !['cara','untuk','bagaimana','di','dan','apa','saya','ingin','mau','ke'].includes(k));
+      const kata = pertanyaan(cari.value);
       const cocok = cariLayanan(kata, isiBaris);
+      // Utamakan kantor untuk permintaan kontak umum, kecuali pengguna menyebut produk.
+      if (kata.length === 1 && kata[0] === 'kontak') {
+        baris.forEach((li,i) => { cocok[i] = !!$('a[href="#kontak"]',li); });
+      }
       let n = 0;
       baris.forEach((li, i) => {
         const ada = kata.length ? cocok[i] : li.dataset.g === grup;
@@ -103,21 +143,112 @@
     const lepas = () => {
       if (rinci.some(([d]) => location.hash === '#' + d.id)) history.replaceState(history.state, '', '#layanan');
     };
-    cari.oninput = () => { lepas(); tampil(); };
+    // Opsi tetap berada di bawah kendali input, termasuk ketika keyboard layar terbuka.
+    const saran = $('#saran'), populer = ['KTP hilang', 'Surat domisili', 'Jadwal posyandu', 'Jam buka kantor'];
+    let aktif = -1, opsi = [];
+    const tutupSaran = () => {
+      saran.hidden = true;
+      aktif = -1;
+      cari.setAttribute('aria-expanded', 'false');
+      cari.removeAttribute('aria-activedescendant');
+    };
+    const tampilSaran = () => {
+      if (document.activeElement !== cari) return;
+      const isi = cari.value.trim();
+      opsi = isi ? baris.filter((li) => !li.hidden).slice(0,5).map((li) => ({
+        teks: $('strong', li).textContent, li
+      })) : populer.map((teks) => ({ teks }));
+      tutupSaran();
+      if (!opsi.length) return;
+      saran.setAttribute('aria-label', isi ? 'Hasil pencarian' : 'Saran layanan');
+      saran.replaceChildren(...opsi.map(({teks}, i) => {
+        const item = document.createElement('li');
+        item.id = 'opsi-' + i;
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', 'false');
+        item.textContent = teks;
+        item.addEventListener('mousedown', (e) => e.preventDefault());
+        item.onclick = () => pilihSaran(i);
+        return item;
+      }));
+      saran.hidden = false;
+      cari.setAttribute('aria-expanded','true');
+    };
+    const pilihSaran = (i) => {
+      const opsiIni = opsi[i];
+      if (!opsiIni) return;
+      tutupSaran();
+      if (!opsiIni.li) {
+        cari.value = opsiIni.teks;
+        perbarui();
+      }
+      const li = opsiIni.li || baris.find((el) => !el.hidden);
+      if (!li) return;
+      const d = $('details', li);
+      if (d) {
+        alamatBagian(d.id, true);
+        bukaLayanan(location.hash);
+      } else $('a', li).click();
+      cari.blur();
+    };
+    const perbarui = () => {
+      lepas();
+      for (const [d] of rinci) d.open = false;
+      tampil();
+      const dusun = $('#dusun');
+      const kata = pertanyaan(cari.value);
+      const daerah = [...dusun.options].find((o) => o.value && kata.includes(o.value.toLowerCase()));
+      if (daerah && !$('#layanan-posyandu').parentElement.hidden) {
+        dusun.value = daerah.value;
+        dusun.dispatchEvent(new Event('change'));
+      }
+    };
+    cari.onfocus = tampilSaran;
+    cari.oninput = () => { perbarui(); tampilSaran(); };
+    cari.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !saran.hidden) {
+        e.preventDefault();
+        tutupSaran();
+        return;
+      }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      if (saran.hidden) tampilSaran();
+      if (!opsi.length) return;
+      const arah = e.key === 'ArrowDown' ? 1 : -1;
+      aktif = aktif < 0 ? (arah === 1 ? 0 : opsi.length - 1) : (aktif + arah + opsi.length) % opsi.length;
+      [...saran.children].forEach((el,i) => el.setAttribute('aria-selected', i === aktif));
+      cari.setAttribute('aria-activedescendant', saran.children[aktif].id);
+      saran.children[aktif].scrollIntoView({block:'nearest'});
+    });
+    // Pada HP, menutup daftar saat pointer baru ditekan bisa memindahkan
+    // ikon yang dituju sebelum klik selesai. Tunggu klik, kecuali untuk Tab.
+    cari.form.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') tutupSaran();
+    });
+    document.addEventListener('click', (e) => { if (!cari.form.contains(e.target)) tutupSaran(); });
     $('#form-cari').onsubmit = (e) => {
       e.preventDefault();
-      if (!cari.value.trim()) return cari.focus();
+      if (aktif >= 0) return pilihSaran(aktif);
+      if (!cari.value.trim()) { cari.focus(); tampilSaran(); return; }
+      tutupSaran();
       const pertama = baris.find((li) => !li.hidden);
       (pertama ? $('summary, a', pertama) : $('a', kabar))?.focus();
     };
-    for (const b of pilihan) b.onclick = () => { lepas(); grup = b.dataset.pilih; cari.value = ''; tampil(); };
+    for (const b of pilihan) b.onclick = () => {
+      lepas();
+      for (const [d] of rinci) d.open = false;
+      grup = b.dataset.pilih;
+      cari.value = '';
+      tampil();
+    };
     for (const [d] of rinci) d.addEventListener('toggle', () => {
       if (d.open) for (const [x] of rinci) if (x !== d) x.open = false;
       const kini = rinci.find(([x]) => x.open)?.[0], atas = kini?.getBoundingClientRect().top;
       // Menutup yang lama dan membuka yang baru memicu dua kejadian; menggulir dua kali akan saling membatalkan.
       if (!atur()) return;
-      lepas();
-      if (!kini) return;
+      if (!kini) { lepas(); return; }
+      alamatBagian(kini.id);
       // Ikon yang diketuk tetap di tempatnya, lalu jawabannya digulir sampai terlihat.
       const geser = kini.getBoundingClientRect().top - atas;
       if (geser) scrollBy({ top: geser, behavior: 'instant' });
@@ -145,10 +276,14 @@
       d.scrollIntoView({block:'start',behavior:'instant'});
     };
     for (const a of $$('a[href^="#layanan-"]')) a.addEventListener('click', (e) => {
-      if (location.hash === a.hash) { e.preventDefault(); bukaLayanan(a.hash); }
+      if (klikBiasa(e) && location.hash === a.hash) { e.preventDefault(); bukaLayanan(a.hash); }
     });
     addEventListener('hashchange', () => {
-      if (!$('#galeri').open) bukaLayanan(location.hash);
+      if (galeriTerbuka()) return;
+      if (location.hash === '#layanan') {
+        for (const [d] of rinci) d.open = false;
+        atur();
+      } else bukaLayanan(location.hash);
     });
     tampil();
     bukaLayanan(location.hash);
@@ -214,12 +349,15 @@
     $('#jaga-draf').onclick = () => { segarkan(); tanya.focus(); };
     document.addEventListener('click', (e) => {
       const a = e.target.closest('a[data-tanya]');
-      if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (!a || !klikBiasa(e)) return;
+      e.preventDefault();
+      alamatBagian('tanya', true);
       if (tanya.value.trim() && tanya.value !== a.dataset.tanya) {
         contoh.textContent = a.dataset.tanya;
         pilihan.hidden = false;
         $('#jaga-draf').focus({preventScroll:true});
       } else pakai(a.dataset.tanya);
+      $('#tanya').scrollIntoView({ block: 'start' });
     });
     surel.onclick = () => {
       surel.href = alamat + '?subject=Pertanyaan%20Desa%20Padaasih&body=' + encodeURIComponent(tanya.value.trim());
@@ -279,16 +417,28 @@
       rel.scrollTo({ left: 0, behavior: 'instant' });
       tandai();
     };
-    for (const b of saring) b.onclick = () => pakai(b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.saring);
-    if (location.hash === '#agenda') {
-      pakai($('.acara') ? 'agenda' : '');
-      $('#kabar').scrollIntoView({behavior:'instant'});
-    }
-    for (const a of $$('a[href="#agenda"]')) a.addEventListener('click', (e) => {
+    const sasaran = (jenis) => jenis === 'agenda' ? 'agenda' : jenis === 'kabar' ? 'berita' : 'kabar';
+    for (const b of saring) b.onclick = () => {
+      const jenis = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.saring;
+      pakai(jenis);
+      alamatBagian(sasaran(jenis));
+    };
+    const dariAlamat = () => {
+      if (galeriTerbuka()) return;
+      if (['#agenda', '#berita', '#kabar'].includes(location.hash)) {
+        pakai(location.hash === '#agenda' && $('.acara') ? 'agenda' : location.hash === '#berita' ? 'kabar' : '');
+        $('#kabar').scrollIntoView({behavior:'instant'});
+      }
+    };
+    for (const a of $$('a[href="#agenda"], a[href="#kabar"]')) a.addEventListener('click', (e) => {
+      if (!klikBiasa(e)) return;
       e.preventDefault();
-      pakai($('.acara') ? 'agenda' : '');
-      $('#kabar').scrollIntoView();
+      pakai(a.hash === '#agenda' && $('.acara') ? 'agenda' : '');
+      alamatBagian(a.hash.slice(1), true);
+      fokusBagian($('#kabar'));
     });
+    addEventListener('hashchange', dariAlamat);
+    dariAlamat();
   });
 
   /* Huruf judul tumbuh dari pangkalnya mengikuti scroll, seperti batang padi */
@@ -358,12 +508,25 @@
       tombol.setAttribute('aria-expanded', ya);
       tombol.textContent = ya ? 'Tutup profil' : 'Profil lengkap';
     };
-    tombol.onclick = () => { buka(isi.hidden); if (!isi.hidden) isi.scrollIntoView({ block: 'nearest' }); };
-    const dariAlamat = () => {
-      if (location.hash === '#profil-lengkap') { buka(true); isi.scrollIntoView(); }
+    tombol.onclick = () => {
+      buka(isi.hidden);
+      alamatBagian(isi.hidden ? 'profil' : 'profil-lengkap');
+      if (!isi.hidden) fokusBagian(isi);
+      else tombol.focus({preventScroll:true});
     };
-    for (const a of $$('a[href="#profil-lengkap"]')) a.addEventListener('click', () => {
+    const dariAlamat = () => {
+      if (galeriTerbuka()) return;
+      if (location.hash === '#profil-lengkap') {
+        buka(true);
+        isi.scrollIntoView({ behavior:'instant' });
+      } else if (location.hash === '#profil') buka(false);
+    };
+    for (const a of $$('a[href="#profil-lengkap"]')) a.addEventListener('click', (e) => {
+      if (!klikBiasa(e)) return;
+      e.preventDefault();
       buka(true);
+      alamatBagian('profil-lengkap', true);
+      fokusBagian(isi);
     });
     buka(false);
     dariAlamat();
@@ -400,20 +563,151 @@
       langkah.setAttribute('transform', `translate(${p.x} ${p.y})`);
       if (dekat === aktif) return;
       aktif = dekat;
+      // Gerak kamera kecil, seluruh rute tetap terlihat dan titik menyatu dengan peta.
+      const peta = $('.alam');
+      const x = (2 - aktif) * .72;
+      const y = (aktif - 2) * .28;
+      peta.style.setProperty('--kamera-x',x + '%');
+      peta.style.setProperty('--kamera-y',y + '%');
       titik.forEach((a, n) => n === aktif ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'));
       posisi.textContent = `${aktif + 1} dari ${henti.length}`;
       mundur.disabled = aktif === 0;
       maju.disabled = aktif === henti.length - 1;
     };
-    const ke = (n) => rel.scrollTo({ left: jepit(n, 0, henti.length - 1) * rel.clientWidth, behavior: kurangi.matches ? 'instant' : 'smooth' });
+    const ke = (n, langsung = false) => {
+      const i = jepit(n, 0, henti.length - 1);
+      rel.scrollTo({ left: i * rel.clientWidth, behavior: langsung || kurangi.matches ? 'instant' : 'smooth' });
+      alamatBagian(henti[i].id);
+    };
     mundur.onclick = () => ke(aktif - 1);
     maju.onclick = () => ke(aktif + 1);
-    titik.forEach((a, n) => a.addEventListener('click', (e) => { e.preventDefault(); ke(n); }));
-    for (const a of $$('#daftar-layanan a[href^="#perhentian-"]')) a.addEventListener('click', (e) => { e.preventDefault(); $('#jalur').scrollIntoView(); ke(a.hash.slice(-1) - 1); });
-    rel.addEventListener('scroll', () => { antre ||= requestAnimationFrame(gambar); }, { passive: true });
+    titik.forEach((a, n) => a.addEventListener('click', (e) => {
+      if (!klikBiasa(e)) return;
+      e.preventDefault();
+      ke(n);
+    }));
+    for (const a of $$('#daftar-layanan a[href^="#perhentian-"]')) a.addEventListener('click', (e) => {
+      if (!klikBiasa(e)) return;
+      e.preventDefault();
+      alamatBagian(a.hash.slice(1), true);
+      ke(henti.findIndex((li) => li.id === a.hash.slice(1)), true);
+      fokusBagian($('#jalur'));
+    });
+    const dariAlamat = () => {
+      if (galeriTerbuka()) return;
+      const i = henti.findIndex((li) => '#' + li.id === location.hash);
+      if (i < 0) return;
+      ke(i, true);
+      $('#jalur').scrollIntoView({behavior:'instant'});
+    };
+    // Jangan mengubah alamat ketika kartu hanya bergeser akibat rotasi layar.
+    let interaksi = false, selesai;
+    for (const jenis of ['pointerdown','wheel','keydown','touchstart']) {
+      rel.addEventListener(jenis, () => { interaksi = true; }, {passive:true});
+    }
+    rel.addEventListener('scroll', () => {
+      antre ||= requestAnimationFrame(gambar);
+      if (!interaksi || galeriTerbuka()) return;
+      clearTimeout(selesai);
+      selesai = setTimeout(() => {
+        interaksi = false;
+        if (!galeriTerbuka() && aktif >= 0 && rel.getBoundingClientRect().bottom > 0 &&
+            rel.getBoundingClientRect().top < innerHeight) alamatBagian(henti[aktif].id);
+      }, 160);
+    }, { passive:true });
+    addEventListener('hashchange', dariAlamat);
+    dariAlamat();
     kurangi.addEventListener('change', gambar);
     new ResizeObserver(gambar).observe(rel);
     gambar();
+  });
+
+  /* Sejajarkan indikator dengan bagian yang sedang dibaca. */
+  coba(() => {
+    const tautan = $$('#menu a');
+    const tujuan = tautan.map((a) => $(a.hash));
+    const kepala = $('#kepala'), foto = $('.latar'), atas = $('#atas');
+    let antre = 0, terakhir = -2;
+    function perbarui() {
+      antre = 0;
+      const batas = kepala.offsetHeight + innerHeight * .23;
+      let aktif = -1;
+      tujuan.forEach((el,i) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top > batas) return;
+        // Profil dan produk sejajar pada desktop, gunakan tautan pilihan pengunjung.
+        if (el.id === 'produk' && innerWidth >= 1000 && location.hash !== '#produk') return;
+        aktif = i;
+      });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 3) aktif = tautan.length - 1;
+      if (aktif !== terakhir) {
+        terakhir = aktif;
+        tautan.forEach((a,i) => {
+          if (i === aktif) a.setAttribute('aria-current','location');
+          else a.removeAttribute('aria-current');
+        });
+      }
+      const jarak = -atas.getBoundingClientRect().top;
+      if (jarak < atas.offsetHeight + 50 || kurangi.matches) {
+        const y = kurangi.matches ? 0 : Math.max(0, Math.min(60, jarak * .14));
+        foto.style.transform = y ? 'translate3d(0,' + y + 'px,0)' : '';
+      }
+    }
+    const jadwal = () => { antre ||= requestAnimationFrame(perbarui); };
+    for (const acara of ['scroll','resize','hashchange']) addEventListener(acara, jadwal, {passive:true});
+    new ResizeObserver(jadwal).observe(document.body);
+    kurangi.addEventListener('change', jadwal);
+    perbarui();
+  });
+
+  /* Rincian penggunaan lahan. Satuan aslinya tetap tersedia tanpa JavaScript. */
+  coba(() => {
+    const tombol = $$('[data-lahan]'), bagian = $$('.proporsi i');
+    const nama = ['Sawah','Kebun dan ladang','Permukiman, fasilitas umum, dan hutan'];
+    const pilih = (n) => {
+      tombol.forEach((b,i) => {
+        b.setAttribute('aria-pressed', i === n);
+        bagian[i].classList.toggle('redup', i !== n);
+      });
+      $('#luas-pilihan').textContent = nama[n] + ' menempati ' + tombol[n].dataset.lahan + ' dari 931 hektare.';
+    };
+    tombol.forEach((b,i) => { b.disabled = false; b.onclick = () => pilih(i); });
+    pilih(0);
+  });
+
+  /* Tunjukkan jangkauan kartu yang terlihat di setiap ukuran layar. */
+  coba(() => {
+    for (const rel of $$('.rel-kartu')) {
+      const wadah = document.createElement('div');
+      wadah.className = 'jejak-kartu';
+      const nomor = document.createElement('span'), garis = document.createElement('div');
+      garis.setAttribute('aria-hidden','true');
+      const isi = document.createElement('i');
+      garis.append(isi);
+      wadah.append(nomor,garis);
+      rel.after(wadah);
+      let antre = 0;
+      const ukur = () => {
+        antre = 0;
+        const kartu = [...rel.children].filter((el) => !el.hidden);
+        const tepi = rel.getBoundingClientRect();
+        const terlihat = kartu.map((li,i) => {
+          const r = li.getBoundingClientRect();
+          return Math.min(r.right,tepi.right) - Math.max(r.left,tepi.left) >= r.width * .5 ? i : -1;
+        }).filter((i) => i >= 0);
+        wadah.hidden = rel.scrollWidth <= rel.clientWidth + 2 || !terlihat.length;
+        if (wadah.hidden) return;
+        const awal = terlihat[0]+1, akhir = terlihat.at(-1)+1;
+        nomor.textContent = (awal === akhir ? awal : awal + '–' + akhir) + ' dari ' + kartu.length;
+        isi.style.width = (100 * terlihat.length / kartu.length) + '%';
+        isi.style.left = (100 * (awal-1) / kartu.length) + '%';
+      };
+      const jadwal = () => { antre ||= requestAnimationFrame(ukur); };
+      rel.addEventListener('scroll',jadwal,{passive:true});
+      new ResizeObserver(jadwal).observe(rel);
+      new MutationObserver(jadwal).observe(rel,{subtree:true,attributes:true,attributeFilter:['hidden']});
+      ukur();
+    }
   });
 
   /* Galeri: membesar dari foto kecil, geser bawaan, panah, Esc, tombol kembali */
@@ -437,6 +731,84 @@
       return img;
     });
 
+    // Foto dapat diperbesar dengan tombol, dua ketukan, atau dua jari.
+    // Saat diperbesar, peramban menangani pan di dalam bingkai sendiri.
+    const zoom = $('#foto-zoom');
+    let skala = 1;
+    const aturZoom = (nilai, x, y) => {
+      const img = foto[kini], bidang = img.parentElement;
+      const b = img.getBoundingClientRect();
+      const cx = x ?? innerWidth / 2, cy = y ?? (b.top + b.height / 2);
+      const px = jepit((cx - b.left) / (b.width || 1),0,1);
+      const py = jepit((cy - b.top) / (b.height || 1),0,1);
+      skala = jepit(nilai,1,4);
+      const besar = skala > 1;
+      kotak.classList.toggle('diperbesar', besar);
+      zoom.setAttribute('aria-pressed',besar);
+      zoom.textContent = besar ? 'Perkecil' : 'Perbesar';
+      if (besar) {
+        bidang.tabIndex = 0;
+        img.sizes = Math.ceil(skala * 100) + 'vw';
+        img.style.width = (skala * 100) + '%';
+        const batas = bidang.getBoundingClientRect();
+        bidang.scrollLeft = img.offsetWidth * px - (cx - batas.left);
+        bidang.scrollTop = img.offsetHeight * py - (cy - batas.top);
+      } else {
+        bidang.removeAttribute('tabindex');
+        img.sizes = '100vw';
+        img.style.removeProperty('width');
+        bidang.scrollTo(0,0);
+      }
+    };
+    const normal = () => { if (skala !== 1) aturZoom(1); };
+    zoom.onclick = () => aturZoom(skala > 1 ? 1 : 2.5);
+    for (const img of foto) {
+      const bidang = document.createElement('div');
+      bidang.className = 'bidang-foto';
+      img.before(bidang);
+      bidang.append(img);
+      img.draggable = false;
+      img.ondblclick = (e) => {
+        e.preventDefault();
+        aturZoom(skala > 1 ? 1 : 2.5,e.clientX,e.clientY);
+      };
+      let jarakAwal = 0, dasar = 1, terakhir = null;
+      const jarak = ([a,b]) => Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+      bidang.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 2) return;
+        jarakAwal = jarak(e.touches);
+        dasar = skala;
+        terakhir = null;
+      }, {passive:true});
+      bidang.addEventListener('touchmove', (e) => {
+        terakhir = null;
+        if (!jarakAwal || e.touches.length !== 2) return;
+        if (e.cancelable) e.preventDefault();
+        const [a,b] = e.touches;
+        aturZoom(dasar * jarak(e.touches) / jarakAwal, (a.clientX+b.clientX)/2, (a.clientY+b.clientY)/2);
+      }, {passive:false});
+      bidang.addEventListener('touchend', (e) => {
+        if (jarakAwal || e.touches.length) { jarakAwal = 0; return; }
+        const {clientX:x,clientY:y} = e.changedTouches[0];
+        if (terakhir && e.timeStamp-terakhir.t < 300 && Math.hypot(x-terakhir.x,y-terakhir.y) < 30) {
+          if (e.cancelable) e.preventDefault();
+          aturZoom(skala > 1 ? 1 : 2.5,x,y);
+          terakhir = null;
+        } else terakhir = {x,y,t:e.timeStamp};
+      }, {passive:false});
+      let geserDari;
+      bidang.onpointerdown = (e) => {
+        if (skala === 1 || e.pointerType !== 'mouse') return;
+        bidang.setPointerCapture(e.pointerId);
+        geserDari = [e.clientX+bidang.scrollLeft,e.clientY+bidang.scrollTop];
+      };
+      bidang.onpointermove = (e) => {
+        if (!geserDari) return;
+        bidang.scrollTo(geserDari[0]-e.clientX,geserDari[1]-e.clientY);
+      };
+      bidang.onlostpointercapture = () => { geserDari = null; };
+    }
+
     const bagikan = $('#foto-bagikan');
     if (location.protocol === 'file:') bagikan.hidden = true;
     bagikan.onclick = () => salinTautan(bagikan, 'foto-' + (kini + 1));
@@ -449,6 +821,7 @@
       maju.disabled = kini === foto.length - 1;
     };
     const geser = (n, halus = true) => {
+      normal();
       tuju = kini = jepit(n, 0, foto.length - 1);
       rel.scrollTo({ left: kini * rel.clientWidth, behavior: halus && !kurangi.matches ? 'smooth' : 'instant' });
       tandai();
@@ -463,7 +836,7 @@
     const redup = (arah) => {
       const k = [{ opacity: 0 }, { opacity: 1 }], o = { duration: 220, fill: arah < 0 ? 'forwards' : 'none' };
       if (arah < 0) k.reverse();
-      return [kotak.animate(k, { ...o, pseudoElement: '::backdrop' }), ...$$('figcaption, .bilah, #foto-tutup', kotak).map((e) => e.animate(k, o))];
+      return [kotak.animate(k, { ...o, pseudoElement: '::backdrop' }), ...$$('figcaption, .bilah, #foto-tutup, #foto-bagikan, #foto-zoom', kotak).map((e) => e.animate(k, o))];
     };
 
     const buka = (n, riwayat) => {
@@ -473,21 +846,35 @@
       if (kecil.currentSrc) foto[n].style.background = `url("${kecil.currentSrc}") 0 0/100% 100%`;
       letak = riwayat ? scrollY : null;
       kotak.showModal();
-      if (riwayat) { location.hash = 'foto-' + (n + 1); punyaRiwayat = true; }
+      if (riwayat) {
+        alamatBagian('perhentian-' + (n + 1));
+        alamatBagian('foto-' + (n + 1), true);
+        punyaRiwayat = true;
+      }
       geser(n, false);
       rel.focus({ preventScroll: true });
-      if (!kurangi.matches && dari.width) { coba(() => redup(1)); lompat(foto[n], dari, 1); }
+      if (!kurangi.matches && dari.width && riwayat) { coba(() => redup(1)); lompat(foto[n], dari, 1); }
     };
     const tutup = async (dariKembali) => {
       if (!kotak.open || menutup) return;
       menutup = true;
+      normal();
       jaga();
       // Kartu dan peta menyusul ke foto yang terakhir dilihat.
       const kartu = $('#perhentian');
       kartu.scrollTo({ left: kini * kartu.clientWidth, behavior: 'instant' });
-      if (!dariKembali) {
-        if (punyaRiwayat) history.back();
-        else history.replaceState(null, '', '#jalur');
+      let kembali = Promise.resolve();
+      if (!dariKembali && punyaRiwayat) {
+        kembali = new Promise((resolve) => {
+          const pulih = () => {
+            removeEventListener('hashchange', pulih);
+            clearTimeout(batas);
+            resolve();
+          };
+          const batas = setTimeout(pulih, 800);
+          addEventListener('hashchange', pulih);
+          history.back();
+        });
       }
       punyaRiwayat = false;
       let gerak = [];
@@ -498,8 +885,17 @@
         else gerak.push(foto[kini].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }));
       });
       await Promise.race([Promise.allSettled(gerak.map((g) => g.finished)), new Promise((r) => setTimeout(r, 600))]);
+      await kembali;
+      // Sesudah riwayat pulih, peramban bisa mengembalikan scroll horizontal lama.
+      // Pastikan kartu terpilih dan fokus kembali ke foto yang sama.
+      kartu.scrollTo({ left: kini * kartu.clientWidth, behavior: 'instant' });
+      alamatBagian('perhentian-' + (kini + 1));
       kotak.close();
+      bingkai[kini].focus({preventScroll:true});
       jaga();
+      const batas = bingkai[kini].getBoundingClientRect();
+      if (batas.bottom < 60 || batas.top >= innerHeight) bingkai[kini].scrollIntoView({block:'center',behavior:'instant'});
+      letak = null;
       gerak.forEach((g) => g.cancel());
       menutup = false;
     };
@@ -514,6 +910,18 @@
     $('#foto-tutup').onclick = () => tutup();
     kotak.addEventListener('cancel', (e) => { e.preventDefault(); tutup(); });
     kotak.addEventListener('keydown', (e) => {
+      if (['+', '=', '-'].includes(e.key) && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        aturZoom(skala + (e.key === '-' ? -.5 : .5));
+        return;
+      }
+      if (skala > 1 && e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        const x = {ArrowLeft:-64,ArrowRight:64}[e.key] || 0;
+        const y = {ArrowUp:-64,ArrowDown:64}[e.key] || 0;
+        foto[kini].parentElement.scrollBy(x,y);
+        return;
+      }
       const arah = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
       if (arah) { e.preventDefault(); geser(kini + arah); }
     });
@@ -522,7 +930,7 @@
       if (!kotak.open || menutup || !rel.clientWidth) return;
       const n = jepit(Math.round(rel.scrollLeft / rel.clientWidth), 0, foto.length - 1);
       if (tuju >= 0) { if (n === tuju) tuju = -1; return; }
-      if (n !== kini) { kini = n; tandai(); }
+      if (n !== kini) { normal(); kini = n; tandai(); }
     }, { passive: true });
     rel.addEventListener('pointerdown', () => { tuju = -1; });
     addEventListener('resize', () => { if (kotak.open) geser(kini, false); });
@@ -537,6 +945,66 @@
       $('#jalur').scrollIntoView({ behavior: 'instant' }); // supaya setelah ditutup pengunjung berada di bagian fotonya
       buka(dariHash() - 1, false);
     }
+  });
+
+  /* Gerak cukup mengikuti interaksi dan guliran bawaan peramban. */
+  coba(() => {
+    const easing = 'cubic-bezier(.18,.82,.15,1)';
+    const masuk = (el, urutan, x = 0, y = 14) => {
+      if (kurangi.matches || !el.animate) return;
+      el.animate([{opacity:.15,transform:'translate(' + x + 'px,' + y + 'px)'},{opacity:1,transform:'none'}],
+        {duration:450,easing,delay:urutan*48,fill:'backwards'});
+    };
+    const layanan = () => $$('#daftar-layanan > li[data-g]:not([hidden])').forEach((li,i) => masuk(li,i,0,8));
+    for (const b of $$('[data-pilih]')) b.addEventListener('click',layanan);
+    for (const b of $$('[data-saring], a[href="#agenda"]')) b.addEventListener('click', () => {
+      $$('#rel-kabar > li:not([hidden])').slice(0,4).forEach((li,i) => masuk(li,i,20,0));
+    });
+    $('#tombol-menu').addEventListener('click', () => {
+      if ($('#kepala').classList.contains('buka-menu')) $$('#menu a').forEach((a,i) => masuk(a,i,0,-9));
+    });
+    const hitung = (angka) => {
+      const asli = angka.textContent, nilai = Number(asli.replaceAll('.',''));
+      if (kurangi.matches || !Number.isFinite(nilai)) return;
+      const mulai = performance.now(), format = new Intl.NumberFormat('id-ID');
+      const lapisan = document.createElement('span');
+      lapisan.className = 'angka-gerak';
+      lapisan.setAttribute('aria-hidden', 'true');
+      angka.classList.add('menghitung');
+      angka.append(lapisan);
+      const langkah = (t) => {
+        const f = jepit((t-mulai)/900,0,1);
+        if (f >= 1 || kurangi.matches) {
+          angka.classList.remove('menghitung');
+          lapisan.remove();
+          return;
+        }
+        lapisan.textContent = format.format(Math.round(nilai * (1 - (1-f)**3)));
+        requestAnimationFrame(langkah);
+      };
+      langkah(mulai);
+    };
+    const lihat = new IntersectionObserver((daftar) => {
+      for (const item of daftar) {
+        if (!item.isIntersecting) continue;
+        const el = item.target;
+        lihat.unobserve(el);
+        if (kurangi.matches) continue;
+        if (el.matches('.fakta')) {
+          $$('li strong',el).forEach(hitung);
+        } else if (el.matches('.rel-kartu')) {
+          $$('li:not([hidden])', el).slice(0,4).forEach((li,i) => masuk(li,i,20,0));
+        } else if (el.matches('.lahan')) {
+          $('.proporsi',el).animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:750,easing});
+        } else {
+          masuk(el,0);
+        }
+      }
+    }, {threshold:.08});
+    for (const el of $$('.fakta,.sampul,.rel-kartu,.lahan,.jawaban details,.peta')) lihat.observe(el);
+    kurangi.addEventListener('change', () => {
+      if (kurangi.matches) document.getAnimations().forEach((a) => a.cancel());
+    });
   });
 
   document.documentElement.classList.add('siap');

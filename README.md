@@ -1,6 +1,13 @@
-# Desa Padaasih
+# Desa Padaasih · V3
 
 Konsep situs Desa Padaasih, Conggeang, Sumedang. Status konsep harus tetap terlihat sampai ada persetujuan desa. Versi ini menyediakan informasi dan membantu menyusun pesan. Pengajuan surat, pendaftaran usaha, dan aduan belum diproses di server desa.
+
+## Perubahan sampai V3
+
+- **V1.1** memperbaiki riwayat navigasi, pengembalian fokus, menu kecil, dan area sentuh pada tautan direktori.
+- **V1.2** menambahkan saran pencarian dan istilah sehari-hari. Ketik “jadwal posyandu Pendeuy” untuk menyiapkan pertanyaan sesuai dusun. Hasil pencarian mengarah ke informasi atau kontak yang relevan, termasuk ketika jadwal belum diumumkan.
+- **V2** memperbarui beranda, menandai bagian aktif, menampilkan posisi kartu, dan menambahkan grafik lahan yang dapat dipilih.
+- **V3** menambahkan gerak mengikuti guliran, transisi menu, animasi statistik, dan pembesaran foto. Pengaturan “Kurangi gerakan” pada perangkat mematikan efek gerak tambahan.
 
 ## Menjalankan situs
 
@@ -27,12 +34,15 @@ Gunakan data yang sudah dikonfirmasi perangkat desa. Di `index.html`, pertahanka
 ## Tautan dan fitur
 
 - Layanan bisa dibuka langsung melalui `#layanan-surat`, `#layanan-ktp-kk-akta`, `#layanan-bansos`, `#layanan-posyandu`, `#layanan-aduan`, `#layanan-anggaran`, dan `#layanan-kkn`. Tombol salin menggunakan URL situs tanpa parameter pencarian.
-- Ada tautan langsung ke `#agenda`, `#profil-lengkap`, `#panduan`, dan `#foto-1` sampai `#foto-5`.
-- Pencarian memprioritaskan kata utuh, lalu awalan, lalu kesalahan satu huruf pada kata panjang. Perbarui sinonim di `data-kata`.
+- Gunakan `#agenda` untuk kalender, `#berita` untuk berita, `#profil-lengkap` untuk rincian desa, atau `#panduan` untuk pertanyaan umum. Peta menggunakan `#perhentian-1` sampai `#perhentian-5`. Galeri menggunakan `#foto-1` sampai `#foto-5`.
+- Pilih saran pencarian dengan sentuhan atau panah atas dan bawah lalu Enter. Escape menutup saran. Pada galeri, gunakan tombol Perbesar, ketuk dua kali, atau jepit dua jari. Gunakan + dan − untuk mengubah skala dan tombol panah untuk menggeser gambar. Tekan Escape untuk kembali ke kartu terakhir.
+- Pencarian memprioritaskan kata utuh, lalu awalan, lalu kesalahan satu huruf pada kata panjang. Perbarui kata kunci setiap layanan di `data-kata` dan padanan bersama di `js/situs.js`.
 - Menekan tautan contoh pesan ketika sudah ada tulisan akan menawarkan pilihan mengganti atau mempertahankan draf. Pengunjung harus mengirim sendiri dari aplikasi terkait. Jangan menyertakan data pribadi.
 
 ## Pengujian
 
 Pasang Playwright untuk pengujian lokal dengan `npm install --no-save --package-lock=false playwright` dan `npx playwright install chromium`. Jalankan `node tests/cek.cjs`. Jika Chromium sudah tersedia, atur variabel lingkungan `CHROME_BIN` ke berkas executable. Tes memakai server sementara di 127.0.0.1 dan tidak mengirim pesan ke luar.
+
+Skenario mencakup 38 pencarian pada lebar 320, 360, 390, 768, 1024, dan 1366 piksel, navigasi, pilihan dusun, draf, filter, grafik, peta, serta pengembalian fokus galeri. Untuk pemeriksaan cepat gunakan `CEPAT=1 node tests/cek.cjs`. Skenario menguji kondisi awal tanpa nomor WhatsApp dan tanpa dokumen APBDes. Sesuaikan ekspektasi kontak bila keduanya telah diisi.
 
 Periksa kontak dan status data di `DESAIN.md` sebelum merilis versi resmi. Lisensi font dan ikon berada di `font/`. Kredit foto dan peta tersedia di halaman.
