@@ -154,6 +154,7 @@ html:not(.js) .baris li:has([open]){grid-column:1/-1}
 .aksi .salin:hover,.aksi .kirim:hover{background:var(--hijau-tua)}
 .aksi a:not(.kirim){display:inline-flex;align-items:center;min-height:44px;font-weight:500}
 #kabar-cari:not(:empty){padding:8px 0;text-align:center}
+#kabar-cari a{display:inline-block;padding:10px 0;margin:-8px 0}
 .utuh{white-space:nowrap}
 @media(min-width:701px){
   .baris{grid-template-columns:repeat(6,minmax(0,1fr))}.baris .ik{width:54px;height:54px}
@@ -290,6 +291,8 @@ html:not(.js) :is(#langkah,.panah,.geseran,.saring){display:none}
 .fakta li{display:flex;align-items:center;gap:8px;line-height:1.3}
 .fakta .ik{width:30px;height:30px;fill:#B87300}
 .fakta li strong{font-size:20px;font-weight:700}
+@media(max-width:411px),(min-width:1000px) and (max-width:1180px){.fakta li{gap:6px;font-size:15px}.fakta li strong{font-size:18px}.fakta .ik{width:24px;height:24px}} /* satu fakta satu baris */
+@media(max-width:374px){#profil{gap:12px}.fakta li{font-size:14px}}
 .fakta .kecil,#profil-lengkap .kecil{color:var(--redup)}
 .fakta .pil{margin-top:14px}
 html:not(.js) #tombol-profil{display:none}
@@ -347,7 +350,7 @@ html:not(.js) #tombol-profil{display:none}
 #tanya .kecil{margin-top:8px;color:#CBD6F0}
 .kredit{margin-top:20px;border-top:1px solid #7284B4;font-size:14px}
 .kredit summary{padding:12px 0;cursor:pointer}
-.kredit li{padding:4px 0}
+.kredit li a{display:inline-block;padding:7px 0}
 @media(min-width:701px){.kaki{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1000px){.kaki{grid-template-columns:auto minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1.2fr);gap:48px}}
 

@@ -63,6 +63,7 @@
     cari.oninput = tampil;
     $('#form-cari').onsubmit = (e) => {
       e.preventDefault();
+      if (!cari.value.trim()) return cari.focus();
       $('summary, a', baris.find((li) => !li.hidden) || cari.form)?.focus();
     };
     for (const b of pilihan) b.onclick = () => { grup = b.dataset.pilih; cari.value = ''; tampil(); };
@@ -385,7 +386,10 @@
     addEventListener('hashchange', () => { const n = dariHash(); if (n) buka(n - 1, false); else { jaga(); tutup(true); } });
     // Lepas penjagaan begitu pengguna menggulir sendiri.
     for (const j of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(j, () => { if (!kotak.open) letak = null; }, { passive: true, capture: true });
-    if (dariHash()) buka(dariHash() - 1, false);
+    if (dariHash()) {
+      $('#jalur').scrollIntoView({ behavior: 'instant' }); // supaya setelah ditutup pengunjung berada di bagian fotonya
+      buka(dariHash() - 1, false);
+    }
   });
 
   document.documentElement.classList.add('siap');
