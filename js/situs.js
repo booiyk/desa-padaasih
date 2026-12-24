@@ -389,5 +389,5 @@
     if (dariHash()) buka(dariHash() - 1, false);
   });
 
-  window.situsSiap = true;
+  document.documentElement.classList.add('siap');
 }
