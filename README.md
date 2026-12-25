@@ -1,6 +1,96 @@
-# Desa Padaasih · V3
+# Desa Padaasih · V17 lokal
 
 Konsep situs Desa Padaasih, Conggeang, Sumedang. Status konsep harus tetap terlihat sampai ada persetujuan desa. Versi ini menyediakan informasi dan membantu menyusun pesan. Pengajuan surat, pendaftaran usaha, dan aduan belum diproses di server desa.
+
+## V17 • Uji lokal
+
+Untuk pratinjau HP, buka Padaasih-V17.html di browser. Tombol Basa Sunda di Ruang warga mengganti navigasi dan sebagian label layanan. Pilih Semua menu lalu Coba sebagai admin untuk menguji unggahan. Simulasi tidak menyimpan akun dan tidak meminta kode autentikasi.
+
+### Layanan pada server lokal
+
+1. Jalankan server sesuai petunjuk instalasi di bawah. Gunakan nama samaran dan konten uji.
+2. Setelah masuk, buka Keamanan akun. Masukkan sandi, pindai QR dengan aplikasi authenticator, lalu masukkan enam angka terbaru. Aktivasi berlaku lima menit. Kode yang sudah dipakai harus diganti dengan kode periode berikutnya. Akun yang belum mengaktifkan fitur ini masih bisa masuk dengan sandi saja. Jaga kerahasiaan folder .data karena menyimpan kunci authenticator. Reset sandi tidak menghapus faktor kedua.
+3. Di Kelola isi pilih Galeri, unggah JPG, PNG atau WebP hingga 6 MB. Gambar diperkecil dan dikodekan ulang. Isi judul yang menjelaskan foto, sumber serta izin di keterangan. Periksa draf sebelum mencentang publikasi. Buka Papan desa untuk melihatnya.
+4. Warga mengajukan surat contoh. Petugas memindahkan tiket ke Diproses lalu Selesai. Admin dapat menyetujui hasil latihan satu kali. Nomor versi berubah dan persetujuan muncul di PDF. QR mencocokkan versi pada akun berwenang. Dokumen tidak memiliki tanda tangan elektronik resmi.
+
+### PostgreSQL dan persiapan penerbitan
+
+Secara default npm start memakai PGlite, dengan migrasi otomatis saat membuka V16. Buat cadangan dahulu untuk data lama. Pengujian PostgreSQL juga bisa dilakukan di klaster lokal terpisah yang kosong. Tetapkan PA_PG_PORT untuk port TCP lokal serta PA_PG_PASSWORD untuk pengguna postgres dan ADMIN_PASSWORD untuk inisialisasi. Server hanya menghubungi 127.0.0.1 pada mode ini. Port Supabase lokal dapat digunakan bila hak pembuatan peran dan skema tersedia. Gunakan hanya instance pengujian khusus desa. Jangan arahkan ke database toko atau tunnel. Data tidak disalin antar-mode. Cadangan dan pemeliharaan bawaan hanya untuk PGlite. Untuk kembali ke PGlite hapus PA_PG_PORT.
+
+Jalankan npm run release untuk membuat direktori aset publik dan daftar checksum di dist. Hanya direktori publik yang boleh dilayani oleh hosting statis. Fitur akun dan tiket tetap memerlukan server terpisah. Perintah ini tidak melakukan deployment. Jangan menerbitkan folder proyek, folder data, atau ZIP sumber.
+
+Sebelum produksi, verifikasi kontak, dokumen, titik peta, foto dan data perangkat bersama desa. Siapkan integrasi identitas, penandatangan resmi, kebijakan akses, pemulihan faktor kedua, enkripsi penyimpanan rahasia, serta pengujian beban. Endpoint state masih memuat seluruh entri dan foto yang diizinkan. Uji Supabase Auth, Storage dan layanan hosting belum dilakukan. Pengujian bahasa Sunda oleh penutur lokal masih diperlukan.
+
+Untuk mengulang uji browser setelah memasang Playwright, jalankan npm run test:ui. Uji API dengan npm test. Uji lokal tidak mengirim dokumen ke desa.
+
+## Fitur lokal V9–V16
+
+Buka **Ruang warga → Semua menu**. Berkas HTML mandiri berisi simulasi sementara. Gunakan server Node untuk sesi terpisah dan data persisten.
+
+- **V9** menambah enkripsi cadangan, pemulihan sandi oleh operator dan penghapusan tiket lama. Tampilan daftar dibagi per 10 entri. API utama masih mengambil semua tiket yang boleh dibaca.
+- **V10** memberi petugas laporan bulanan berdasarkan bulan masuk WIB dan status terkini. Pilih bulan dan cetak laporan atau simpan ke PDF.
+- **V11** menyediakan ringkasan surat latihan. QR berisi nomor dan versi saja. Tempel hasil pindai di Cek nomor pada akun yang berhak. Pencocokan ini tidak mengesahkan isi atau tanda tangan.
+- **V12** menampilkan lima titik wisata perkiraan dan daftar per dusun. Fasilitas menggunakan entri Data desa sesuai dusun. Periksa lokasi langsung sebelum mengandalkan peta.
+- **V13** menampilkan persentase realisasi tiap kegiatan. Di Kelola isi, pilih Anggaran atau Pembangunan, isi pagu, realisasi, tanggal dan sumber. Petugas dapat menyiapkan draf UMKM dari tiket Usaha. Tinjau seluruh data sebelum menerbitkan.
+- **V14** memeriksa perubahan setiap 15 detik selama halaman lokal aktif. Pilih pemberitahuan di Ruang warga untuk memuat ulang. Pengumuman darurat memiliki batas tanggal WIB. Kalender menggabungkan agenda tahunan dan kegiatan tambahan.
+- **V15** menyediakan manifest serta cache aset publik. Buka server lokal saat tersambung dan muat ulang setelah service worker aktif. Saat offline, panduan tetap terbuka. Instalasi di Android memerlukan hosting yang didukung browser. Berkas HTML mandiri dapat dibuka langsung tanpa server.
+- **V16** menambah tema gelap pada dialog, transisi dan perbaikan navigasi galeri.
+
+### Pemeliharaan oleh operator
+
+Hentikan server dahulu. Di Bash gunakan `read -rs PA_BACKUP_KEY` lalu `export PA_BACKUP_KEY` sebelum langkah backup. Di PowerShell 7 gunakan `$env:PA_BACKUP_KEY = Read-Host -MaskInput`. Bersihkan variabel setelah digunakan. Untuk reset sandi gunakan cara serupa dengan PA_NEW_PASSWORD, lalu jalankan `node server/maintenance.mjs reset nama_akun` setelah memeriksa identitas pemohon.
+
+Jalankan `node server/maintenance.mjs retention 90` untuk menghitung tiket selesai atau ditolak dengan tanggapan terakhir lebih dari 90 hari lalu. Angka tersebut hanya contoh. Sesuaikan dengan kebijakan desa. Tambahkan `--hapus` hanya bila penghapusan permanen sudah disetujui. Catatan audit dan salinan cadangan tetap terpisah.
+
+### Uji tambahan
+
+Setelah memasang Playwright, jalankan `node tests/v16.cjs` dan `node tests/pwa.cjs`. Jalankan `python3 server/build-cache.py` dari akar proyek setelah perubahan aset dan `python3 server/preview.py` untuk membuat pratinjau di dist. Generator QR memakai qrcode-generator 1.4.4 karya Kazuhiko Arase dengan lisensi MIT.
+
+## Uji V4 sampai V8
+
+Buka index.html secara langsung untuk simulasi. Pilih Ruang warga → Semua menu. Buat aduan contoh, lalu pilih Ruang warga → Coba sebagai admin → Antrean layanan. Balas tiket dan kembali sebagai warga. Semua data simulasi dihapus saat halaman dimuat ulang.
+
+Untuk data yang bertahan di komputer, gunakan Node.js 22.13 atau lebih baru dan jalankan dari folder proyek. Gunakan data fiktif saja. Perintah berikut menggunakan Bash.
+
+```bash
+npm ci
+read -rs -p "Sandi admin lokal (12–128 karakter) " ADMIN_PASSWORD
+export ADMIN_PASSWORD
+npm start
+unset ADMIN_PASSWORD
+```
+
+Di PowerShell 7, setelah npm ci gunakan perintah berikut.
+
+```powershell
+$env:ADMIN_PASSWORD = Read-Host "Sandi admin lokal" -MaskInput
+npm start
+Remove-Item Env:ADMIN_PASSWORD
+```
+
+Buka http://127.0.0.1:4173/ dan masuk dengan nama akun `admin`. Sandi awal hanya digunakan saat database dibuat. Setelah itu jalankan `npm start` tanpa variabel sandi. Gunakan jendela privat lain untuk membuat akun warga. Di menu Administrasi, admin dapat mengangkat atau menurunkan petugas. Sesi berlaku satu jam dan berakhir ketika server dimatikan.
+
+- V4 menambah catatan wilayah, referensi pembangunan dan arsip pemerintahan. Data dasar halaman tetap dikelola di index.html.
+- V5 menyediakan direktori usaha dengan filter dusun dan kategori, serta panduan kunjungan. Usulan usaha masuk sebagai tiket. Setelah memeriksa informasi dan izin, petugas membuat entri UMKM secara terpisah.
+- V6 menyediakan akun, pengelolaan isi, draf, publikasi lokal, dan riwayat. Galeri menerima unggahan atau tautan foto. Untuk menghapus terbitan, simpan sebagai draf terlebih dahulu.
+- V7 menyediakan tiket surat, aduan, informasi dan usaha. Pemohon dapat menambahkan keterangan saat petugas meminta perbaikan. Gunakan Muat ulang untuk melihat balasan terbaru.
+- V8 menambah pembatasan akses, pengujian, cadangan, dan sitemap. Uji server dengan `npm test`. Untuk uji tampilan ikuti petunjuk Playwright di bawah dan jalankan `npm run test:ui`.
+
+## Pencadangan lokal
+
+Hentikan server dengan Ctrl+C. Cadangan V16 dienkripsi. Tetapkan PA_BACKUP_KEY minimal 16 karakter untuk simpan dan pemulihan. Simpan kunci terpisah. Cadangan V8 memakai format lama, gunakan aplikasi V8 untuk memulihkannya. Simpan secara privat dan pulihkan hanya dari cadangan tepercaya.
+
+```bash
+npm run backup -- save desa.backup
+npm run backup -- restore desa.backup
+PA_FOLDER=restored npm start
+```
+
+Pemulihan memerlukan folder tujuan baru di .data/restored dan tidak menimpa .data/local. Di PowerShell tetapkan `$env:PA_FOLDER = "restored"` sebelum npm start. Tanpa pengaturan tersebut server membuka data awal. Setelah penghentian paksa, pastikan proses server sudah berhenti sebelum menghapus folder lock kosong dalam direktori database aktif.
+
+## Batas penggunaan
+
+PostgreSQL berjalan melalui PGlite. Identitas transaksi ditetapkan oleh server lokal. Migrasi SQL mengandalkan peran server tepercaya. Jangan menghubungkan peran aplikasi langsung ke klien atau menjalankan migrasi ini di proyek toko. Supabase Auth, penyimpanan berkas, pengiriman ke kantor desa dan penerbitan online belum diaktifkan. Sebelum peluncuran, verifikasi data resmi, tetapkan pengelola dan kebijakan privasi, serta uji ulang autentikasi dan izin di lingkungan tujuan terpisah.
 
 ## Perubahan sampai V3
 
@@ -11,9 +101,9 @@ Konsep situs Desa Padaasih, Conggeang, Sumedang. Status konsep harus tetap terli
 
 ## Menjalankan situs
 
-Buka `index.html` di peramban. Untuk menguji penyalinan tautan, jalankan `python3 -m http.server 8080 --bind 127.0.0.1` lalu kunjungi `http://127.0.0.1:8080/`. Tautan lokal tidak bisa dipakai penerima di perangkat lain. Tombol salin tautan disembunyikan jika halaman dibuka sebagai berkas lokal.
+Buka `index.html` di peramban. Untuk menguji penyalinan tautan gunakan server lokal di atas. Jangan bagikan direktori proyek lewat server berkas karena folder database bersifat privat. Tautan lokal tidak bisa dipakai penerima di perangkat lain. Tombol salin tautan disembunyikan jika halaman dibuka sebagai berkas lokal.
 
-Halaman memakai HTML, CSS, dan JavaScript biasa. Tidak ada proses build atau basis data. Alur GitHub Pages yang sudah ada menerbitkan perubahan di `main` ke https://booiyk.github.io/desa-padaasih/. Periksa pratinjau sebelum menggabungkan perubahan. Jika alamat berubah, sesuaikan URL absolut di `index.html` dan elemen `base` di `404.html`.
+Halaman memakai HTML, CSS, dan JavaScript biasa. Versi statis hanya menampilkan panduan. Database hanya tersedia saat server Node dijalankan. Alur GitHub Pages yang sudah ada menerbitkan perubahan di `main` ke https://booiyk.github.io/desa-padaasih/. Periksa pratinjau sebelum menggabungkan perubahan. Jika alamat berubah, sesuaikan URL absolut di `index.html` dan elemen `base` di `404.html`.
 
 ## Memperbarui isi
 

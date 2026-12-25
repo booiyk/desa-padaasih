@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {TOTP} from 'otpauth';
+import {start} from '../server/local.mjs';
+import {readFile} from 'node:fs/promises';
+test('OTP, galeri, persetujuan, privasi',async t=>{
+ const password=randomBytes(16).toString('hex');
+ const {url,stop}=await start({password});
+ t.after(stop);
+ function client(){
+  let cookie='';
+  return async (route='state',data,status=200)=>{
+   const res=await fetch(url+'/api/'+route,{method:data?'POST':'GET',headers:{origin:url,cookie,'content-type':'application/json'},body:JSON.stringify(data)});
+   if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];
+   const v=await res.json();assert.equal(res.status,status,route+' '+(v.error||''));return v;
+  };
+ }
+ const admin=client(),a=client(),old=client(),guest=client();
+ const creds={username:'admin',password};
+ await admin('login',creds);await old('login',creds);
+ await a('register',{username:'pemohon',password});
+ await guest('otp-start',{password},401);
+ const {key}=await admin('otp-start',{password});
+ const otp=new TOTP({secret:key});
+ const token=otp.generate({timestamp:Date.now()-30000});
+ await admin('otp-confirm',{otp:token});
+ assert.equal((await old()).me,null);
+ assert.ok((await admin()).me.secured);
+ assert.ok(!JSON.stringify(await admin()).includes(key));
+ await admin('logout',{});
+ await admin('login',creds,401);
+ await admin('login',{...creds,otp:token},401);
+ await admin('login',{...creds,otp:otp.generate()});
+ const post={kind:'Galeri',title:'Latihan',body:'Galeri latihan',photo:'data:image/webp;base64,AAAA'};
+ await admin('post',post,400);
+ post.photo='data:image/webp;base64,'+(await readFile(new URL('../foto/bata.webp',import.meta.url))).toString('base64');
+ await admin('post',post);
+ assert.equal((await a()).posts.length,0);
+ const item=(await admin()).posts[0];
+ await admin('post',{...post,id:item.id,version:1,published:true});
+ assert.match((await guest()).posts[0].photo,/^data:image\/webp/);
+ await a('ticket',{kind:'Surat',title:'Surat uji',body:'Contoh latihan',area:'Pendeuy'});
+ const {id}=(await a()).tickets[0];
+ await admin('review',{id,version:1},409);
+ await admin('change',{id,version:1,status:'Diproses',note:'Sedang diurus'});
+ await admin('change',{id,version:2,status:'Selesai',note:'Sudah diurus'});
+ await a('review',{id,version:3},403);
+ await admin('review',{id,version:3});
+ await admin('review',{id,version:4},409);
+ assert.ok((await a()).tickets[0].reviewed_at);
+});

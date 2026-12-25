@@ -1,0 +1,108 @@
+import {enroll,confirmFactor} from './factor.mjs';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { extname,resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openDB, authenticate, portal, Problem } from './db.mjs';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const mime = {'.css':'text/css','.js':'text/javascript','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.xml':'application/xml','.txt':'text/plain'};
+const headers = {
+  'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
+  'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store',
+  'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+};
+async function body(req,limit) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new Problem(413,'Isian terlalu besar.');
+    chunks.push(chunk);
+  }
+  let data;
+  try { data = JSON.parse(Buffer.concat(chunks).toString()); } catch {}
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Problem(400,'Format tidak sesuai.');
+  return data;
+}
+export async function start({dir, password, external=false, port=0}={}) {
+  const {db,close} = await openDB(dir,password,undefined,external);
+  const sessions = new Map();
+  let budget = 0, reset = 0, processing = false;
+  const server = createServer(async (req,res) => {
+    const send = (status,obj) => res.writeHead(status,{'content-type':'application/json;charset=utf-8'}).end(JSON.stringify(obj));
+    for (const [k,v] of Object.entries(headers)) res.setHeader(k,v);
+    const host = '127.0.0.1:'+server.address().port;
+    const path = req.url.split('?')[0];
+    try {
+      if (req.headers.host !== host) throw new Problem(403,'Alamat tidak sesuai.');
+      if (!path.startsWith('/api/')) {
+        const file = path==='/' ? '/index.html' : path;
+        if (req.method!=='GET' || !/^\/(?:index\.html|404\.html|ikon\.svg|ikon-(?:180|192|512)\.png|sw\.js|app\.webmanifest|robots\.txt|sitemap\.xml|(?:css|js|font|foto)\/[\w.-]+\.(?:css|js|webp|woff2|jpg|txt))$/.test(file)) return send(404,{error:'Tidak ditemukan.'});
+        let content = await readFile(root+file.slice(1));
+        if (file==='/index.html') content=content.toString().replace('</head>','<meta name="portal" content="lokal"></head>');
+        return res.writeHead(200,{'content-type':mime[extname(file)]}).end(content);
+      }
+      const route = path.slice(5);
+      const now = Date.now();
+      for (const [key,value] of sessions) if (value.until <= now) sessions.delete(key);
+      const token = /(?:^|; *)pa_session=([0-9a-f]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
+      const uid = sessions.get(token)?.uid;
+      if (route==='updates' && req.method==='GET') return send(200,await portal(db,uid,'updates'));
+      if (route==='state' && req.method==='GET') return send(200,await portal(db,uid,'state'));
+      if (req.method!=='POST' || req.headers.origin!=='http://'+host || req.headers['content-type']?.split(';')[0]!=='application/json') throw new Problem(403,'Gunakan halaman portal lokal.');
+      if (now>=reset) { reset=now+60000; budget=0; }
+      const auth = ['login','register'].includes(route);
+      budget += (auth||route.startsWith("otp-")) ? 10 : 1;
+      if (budget>180 || (auth && processing)) throw new Problem(429,'Tunggu sebentar lalu ulangi.');
+      const p = await body(req,uid&&route==='post'?780000:16384);
+      if(route==='otp-start'&&uid){
+        const {me}=await portal(db,uid,'state');
+        if(me.secured||await authenticate(db,{username:me.username,password:p.password},false)!==uid)throw new Problem(403,'Periksa akun.');
+        return send(200,enroll(sessions.get(token),me.username));
+      }
+      if(route==='otp-confirm'&&uid){
+        if(!await confirmFactor(db,sessions.get(token),p.otp))throw new Problem(400,'Kode salah atau sesi aktivasi berakhir.');
+        for(const [key,s] of sessions)if(s.uid===uid&&key!==token)sessions.delete(key);
+        return send(200,{});
+      }
+      const cookie = (key,age) => res.setHeader('Set-Cookie','pa_session='+key+'; Path=/api; Max-Age='+age+'; HttpOnly; SameSite=Strict');
+      if (route==='logout') {
+        sessions.delete(token);
+        cookie('',0);
+        return send(200,{});
+      }
+      if (auth) {
+        if (processing) throw new Problem(429,'Tunggu sebentar lalu ulangi.');
+        processing = true;
+        try {
+          const id = await authenticate(db,p,route==='register');
+          sessions.delete(token);
+          const key = randomBytes(32).toString('hex');
+          sessions.set(key,{uid:id,until:now+3600000});
+          cookie(key,3600);
+          return send(200,{});
+        } finally { processing=false; }
+      }
+      return send(200,await portal(db,uid,route,p));
+    } catch(e) {
+      if (e instanceof globalThis.PadaasihRules.Invalid) return send(400,{error:e.message});
+      if (e instanceof Problem) return send(e.status,{error:e.message});
+      if (e.code==='ENOENT') return send(404,{error:'Tidak ditemukan.'});
+      console.error('Kegagalan internal', e.code || e.name);
+      send(500,{error:'Permintaan belum berhasil. Periksa daftar sebelum mencoba lagi.'});
+    }
+  });
+  try {
+    await new Promise((ok,fail)=>server.once('error',fail).listen(port,'127.0.0.1',ok));
+  } catch(e) {await close();throw e;}
+  return {url:'http://127.0.0.1:'+server.address().port, db,
+    stop:async()=>{await new Promise(ok=>server.close(ok)); await close();}};
+}
+if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+  const app = await start({dir:resolve(root,'.data',process.env.PA_FOLDER==='restored'?'restored':'local'),password:process.env.ADMIN_PASSWORD,port:4173,external:!!process.env.PA_PG_PORT});
+  delete process.env.ADMIN_PASSWORD;
+  console.log('Portal lokal',app.url);
+  for (const event of ['SIGINT','SIGTERM']) process.once(event,async()=>{await app.stop(); process.exit(0);});
+}

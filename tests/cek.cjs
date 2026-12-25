@@ -133,6 +133,7 @@ async function cek(b,url,width,height) {
     await q('#foto-tutup').click();
     await q('#galeri').waitFor({state:'hidden'});
     await q('#posisi').getByText('5 dari 5').waitFor();
+    await page.waitForURL('**/#perhentian-5');
     assert.equal(page.url(),url+'#perhentian-5');
     assert.equal(await q('.titik[aria-current=step]').getAttribute('href'),'#perhentian-5');
     await page.goto(url+'#foto-5');

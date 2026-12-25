@@ -1,0 +1,473 @@
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const R = window.PadaasihRules, dlg = $('#portal'), panel = $('#p-isi');
+  if (!R || !dlg?.showModal) return;
+  const local = $('meta[name=portal]')?.content === 'lokal';
+  const demo = $('meta[name=portal]')?.content === 'demo' || location.protocol === 'file:';
+  const enabled = local || demo;
+  const mode = local ? 'Uji lokal' : demo ? 'Simulasi offline' : 'Panduan';
+  const warning = local ? 'Hanya di komputer ini. Gunakan data contoh. Tidak ada pengiriman ke kantor desa.'
+    : demo ? 'Simulasi tanpa pengiriman. Gunakan data contoh. Semua perubahan hilang saat halaman dimuat ulang.'
+    : 'Pelayanan online belum aktif. Anda bisa menyiapkan formulir dan menghubungi kantor desa.';
+  const visitor = {id:'demo-a',username:'warga_contoh',access:'warga'};
+  const manager = {id:'demo-b',username:'admin_contoh',access:'admin'};
+  const memory = {me:visitor,posts:[],tickets:[],accounts:[visitor,manager],audit:[]};
+  let state = {me:null,posts:[],tickets:[],accounts:[],audit:[]};
+  let current = 'home', target = 'home', pending = false, record, flash = '', selected = 'Surat';
+  const staff = () => ['admin','petugas'].includes(state.me?.access);
+  const admin = () => state.me?.access==='admin';
+  const esc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const stamp = v => new Date(v).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})+' WIB';
+  const date = v => new Date(v+'T12:00:00+07:00').toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'});
+  const today = () => new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const publicPosts = () => state.posts.filter(p=>p.published && (!['Agenda','Darurat'].includes(p.kind)||p.day>=today()));
+  const button = (label,go,primary=false,id='') => `<button type="button" class="p-btn ${primary?'p-main':''}" data-go="${go}" data-id="${esc(id)}">${esc(label)}</button>`;
+  const submit = title => `<button class="p-btn p-main" type="submit">${esc(title)}</button>`;
+  const row = (...items) => `<div class="p-row">${items.join('')}</div>`;
+  const link = (text,url) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)} ↗</a>`;
+  const jump = (text,id) => `<a href="#${id}" data-jump>${esc(text)}</a>`;
+  const options = (list,value) => list.map(v=>`<option${v===value?' selected':''}>${esc(v)}</option>`).join('');
+  const choose = (name,label,list,value,any) => `<label>${label}<select name="${name}">${any?`<option value="">${any}</option>`:''}${options(list,value)}</select></label>`;
+  const field = (name,label,value='',attrs='') => `<label>${label}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
+  const area = (name,label,value,min,max) => `<label>${label}<textarea name="${name}" required minlength="${min}" maxlength="${max}">${esc(value)}</textarea></label>`;
+  const badge = label => `<span class="p-lencana">${esc(label)}</span>`;
+  const uid = () => crypto.randomUUID ? crypto.randomUUID() : 'demo-'+Math.random().toString(36).slice(2);
+  // Hanya berkas pratinjau. Data di memori tidak disinkronkan ke server.
+  function simulate(path,p) {
+    const me=memory.me, now=new Date().toISOString(), id=uid();
+    if (path==='state') return {...memory,posts:memory.posts.filter(x=>x.published || me.access==='admin')};
+    if (path==='switch') {memory.me=me===visitor?manager:visitor;return {};}
+    let label, key, result={};
+    if(path==='review'&&me===manager){
+      const t=memory.tickets.find(x=>x.id===p.id&&x.kind==='Surat'&&x.status==='Selesai'&&!x.reviewed_at);
+      R.check(t);t.reviewed_at=now;t.version++;label='Persetujuan latihan';key=t.code;
+    }else if(path==='ticket') {
+      const code='UJI-'+id.slice(0,8).toUpperCase();
+      memory.tickets.unshift({...R.ticket(p),id,owner:me.id,created:now,status:'Diterima',history:[],code,version:1});
+      label='Permohonan baru';key=code;result={code};
+    } else if(path==='change') {
+      const t=memory.tickets.find(x=>x.id===p.id);
+      const event=R.change(t,p,me);
+      t.history.push(event);t.status=event.status;t.version++;
+      label=t.status;key=t.code;
+    } else if(path==='post' && me===manager) {
+      const item={...R.post(p),id:p.id||id,version:(p.version||0)+1};
+      memory.posts=[item,...memory.posts.filter(x=>x.id!==p.id)];
+      label=item.published?'Terbit':'Draf';key=item.title;
+    } else if(path==='remove' && me===manager) {
+      memory.posts=memory.posts.filter(x=>x.id!==p.id||x.published);label='Hapus draf';key=p.id;
+    } else throw Error('Tidak tersedia dalam simulasi.');
+    memory.audit.unshift({action:label,target:key,username:me.username,at:now});
+    return result;
+  }
+  async function api(path,p) {
+    if (demo) return simulate(path,p);
+    if (!local) throw Error('Server lokal belum diaktifkan.');
+    const response=await fetch('/api/'+path,p?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}:{cache:'no-store'});
+    const value=await response.json();
+    if(!response.ok) throw Error(value.error);
+    return value;
+  }
+  function announce(error) {
+    $('#p-error').textContent=error?.message || 'Tidak bisa menghubungi server lokal.';
+  }
+  async function run(task) {
+    if(pending) return;
+    pending=true;
+    $('#p-error').textContent='';
+    dlg.setAttribute('aria-busy','true');
+    try { await task(); } catch(e) { announce(e); }
+    finally {pending=false;dlg.removeAttribute('aria-busy');}
+  }
+  function card(p) {
+    const label=({UMKM:'Kontak penjual',Galeri:'Buka foto',Anggaran:'Buka dokumen',Formulir:'Buka formulir'})[p.kind]||'Buka sumber';
+    return `<article>${badge(p.kind)} ${esc([p.area,p.category].filter(Boolean).join(' · '))}
+      <h3>${esc(p.title)}</h3>${p.day?`<time>${p.kind==='Darurat'?'Berlaku sampai ':''}${date(p.day)}</time>`:''}
+      ${p.photo?'<img class="pa-photo" loading="lazy" alt="'+esc(p.title)+'" src="'+esc(p.photo)+'">':''}
+      <p>${esc(p.body)}</p>${p.price!=null?`<p><strong>Rp${p.price.toLocaleString('id-ID')}</strong></p>`:''}
+      ${p.url?link(label,p.url):''}</article>`;
+  }
+  async function refresh() {
+    if(enabled){state=await api('state');snapshot=local?JSON.stringify(await api('updates')):'';notice.hidden=true;}
+    $('#p-kabar').innerHTML=publicPosts().filter(p=>['Pengumuman','Darurat'].includes(p.kind)).sort((a,b)=>a.kind.localeCompare(b.kind)).map(p=>
+      `<button class="${p.kind==='Darurat'?'darurat':''}" data-open="news"><strong>${p.kind}</strong> · ${esc(p.title)} ↗</button>`).join('');
+  }
+  let page=0, snapshot='', month=today().slice(0,7), layer='Wisata';
+  function report() {
+    const list=state.tickets.filter(t=>new Date(Date.parse(t.created)+25200000).toISOString().startsWith(month));
+    const chart=keys=>keys.map(k=>{
+      const n=list.filter(t=>[t.status,t.kind,t.area].includes(k)).length;
+      return '<div class="stat"><span>'+k+'</span><meter min="0" max="'+(list.length||1)+'" value="'+n+'" aria-label="'+k+'"></meter><strong>'+n+'</strong></div>';
+    }).join('');
+    return field('month','Bulan masuk • WIB',month,'type="month"')+
+      '<article><h3>'+list.length+' permohonan</h3>'+chart(Object.keys(R.transitions))+'</article><article><h3>Jenis layanan</h3>'+chart(R.kinds)+'</article><article><h3>Asal permohonan</h3>'+chart([...R.areas,'Lainnya'])+'</article>'+row(button('Cetak laporan / PDF','print',true));
+  }
+  function letter(t) {
+    const number='LATIHAN/'+t.code+'/'+t.version;
+    const qr=qrcode(0,'M');qr.addData(number);qr.make();
+    return '<article class="surat"><strong>DESA PADAASIH · SIMULASI</strong><h3>Ringkasan permohonan surat</h3><p>'+number+'</p><p>Dicatat pada '+stamp(t.created)+'<br>Dusun '+esc(t.area)+'</p><h3>'+esc(t.title)+'</h3><p>'+esc(t.body)+'</p><p>Status terakhir · '+esc(t.status)+'</p>'+(t.reviewed_at?'<p>Persetujuan admin lokal · '+stamp(t.reviewed_at)+'</p>':'<p>Belum disetujui admin lokal.</p>')+qr.createSvgTag(4,16)+'<p>Salin nomor hasil pindai ke Cek nomor di Ruang warga. Kode ini hanya mencocokkan nomor dan versi pada akun yang berhak.</p><strong>LATIHAN • TIDAK BERLAKU RESMI</strong></article>'+row(button('Cetak / Simpan PDF','print',true),button('Tiket saya','tickets'));
+  }
+  function budget(){
+    const list=publicPosts().filter(p=>['Anggaran','Pembangunan'].includes(p.kind));
+    return '<p>Realisasi per kegiatan berdasarkan terbitan lokal. Periksa tahun dan sumber sebelum membandingkan.</p>'+(list.map(p=>{
+      const a=p.body.match(/^Pagu Rp(\d+) · Realisasi Rp(\d+)/);
+      const percent=a&&+a[1]?Math.round(100*Number(a[2])/Number(a[1])):null;
+      return card(p)+(percent===null?'':'<div class="stat"><span>Realisasi</span><meter aria-label="Realisasi" value="'+Math.min(100,percent)+'" max="100"></meter>'+percent+'%</div>');
+    }).join('')||'<article>Belum ada rincian yang terbit. '+jump('Minta dokumen APBDes','layanan-anggaran')+'</article>')+row(button('Arsip pembangunan','archive'));
+  }
+  function mapView(){
+    const img=$('#jalur img[alt^="Peta"]');
+    const stops=[...document.querySelectorAll('#jalur [data-x]')];
+    const markers=stops.map((x,i)=>'<a data-jump href="#'+x.id+'" style="left:'+x.dataset.x/10+'%;top:'+x.dataset.y/10+'%" aria-label="'+esc(x.querySelector('h3').textContent)+'">'+(i+1)+'</a>').join('');
+    return '<p>Letak perkiraan. Pilih nomor untuk melihat lokasi wisata. Usaha dan fasilitas dikelompokkan berdasarkan dusun sampai koordinat dikonfirmasi.</p>'+
+      choose('layer','Tampilkan',['Wisata','UMKM','Fasilitas'],layer)+
+      '<div class="atlas"><img alt="Peta ilustrasi Padaasih" src="'+esc(img.src)+'">'+(layer==='Wisata'?markers:'')+'</div>'+
+      (layer==='Wisata'?travel():R.areas.map(a=>'<article><h3>'+a+'</h3>'+(layer==='Fasilitas'&&a==='Hambawang'?jump('Kantor desa','kontak'):'')+
+      (publicPosts().filter(x=>x.area===a&&x.kind===(layer==='UMKM'?'UMKM':'Data desa')).map(card).join('')||'<p>Belum ada entri tambahan.</p>')+'</article>').join(''));
+  }
+  function calendar(){
+    const days=[...document.querySelectorAll('#rel-kabar .acara')].map(a=>({day:a.querySelector('time').dateTime,title:a.querySelector('h3').textContent}));
+    const events=[...days,...publicPosts().filter(p=>p.kind==='Agenda')].sort((a,b)=>a.day.localeCompare(b.day));
+    return '<ol>'+events.map(x=>'<li>'+date(x.day)+'<br><strong>'+esc(x.title)+'</strong></li>').join('')+'</ol>'+news();
+  }
+  function extraFields(){
+    const kind=$('#portal [name=kind]').value;
+    $('#p-shop').hidden=kind!=='UMKM';
+    $('#amounts').hidden=!['Anggaran','Pembangunan'].includes(kind);
+  }
+  const notice=document.createElement('button');
+  notice.id='updates';notice.hidden=true;notice.type='button';
+  notice.textContent='Ada perubahan • Muat ulang daftar';
+  $('#ruang').prepend(notice);
+  notice.onclick=()=>run(async()=>{
+    await refresh();notice.hidden=true;dlg.showModal();show(state.me?'tickets':'news');
+  });
+  if(local)setInterval(async()=>{
+    if(document.hidden||pending)return;
+    try{
+      const u=await api('updates');
+      if((state.me?.id!==u.uid||state.me?.access!==u.role)){
+        dlg.close();state={me:null,posts:[],tickets:[],accounts:[],audit:[]};
+        await refresh();return;
+      }
+      const latest=JSON.stringify(u);
+      if(snapshot&&latest!==snapshot)notice.hidden=false;
+      snapshot=latest;
+    }catch{}
+  },15000);
+  if(!demo && 'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+  async function photoData(file){
+    R.check(file.size<=6000000 && ['image/png','image/jpeg','image/webp'].includes(file.type),'Pilih JPG, PNG atau WebP sampai 6 MB.');
+    let image;
+    try{image=await createImageBitmap(file);}catch{throw Error('Gambar tidak dapat dibaca.');}
+    const canvas=document.createElement('canvas');
+    const factor=Math.min(1,1100/Math.max(image.width,image.height));
+    canvas.width=Math.max(1,Math.round(image.width*factor));canvas.height=Math.max(1,Math.round(image.height*factor));
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    image.close();
+    return canvas.toDataURL('image/webp',.77);
+  }
+  const otpInput=()=>field('otp','Kode authenticator (6 angka)','','inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required');
+  function security(){
+    return state.me?.secured?'<article>Verifikasi dua langkah sudah aktif. Simpan akses aplikasi authenticator Anda.</article>':
+      '<form data-action="otp-start"><p>Masukkan sandi akun ini. Siapkan aplikasi authenticator di perangkat Anda.</p>'+field('password','Sandi akun','','type="password" required autocomplete="current-password"')+row(submit('Siapkan kode QR'))+'</form>';
+  }
+  let su=false;
+  const terms={
+    'Pilih layanan':'Pilih palayanan','Buat permohonan':'Jieun pamundut','Ruang warga':'Rohangan warga','Buat aduan':'Jieun pangaduan','Lacak tiket':'Pariksa tikét','Cari usaha':'Paluruh usaha','Ajukan surat':'Nyuhunkeun surat','Semua menu':'Sakabéh ménu','Layanan':'Palayanan','Kabar':'Warta','Profil desa':'Profil désa','Buatan warga':'Karya warga','Kontak':'Patalina','Saya warga':'Abdi warga','Saya tamu':'Abdi tamu',
+    'Pemerintahan':'Pamaréntahan','Papan desa':'Papan désa','Direktori usaha':'Daptar usaha','Peta desa':'Peta désa','Anggaran':'Anggaran','Cek nomor':'Pariksa nomer','Laporan bulanan':'Laporan bulanan','Kelola isi':'Atur eusi','Administrasi':'Administrasi','Masuk':'Asup','Keluar':'Kaluar','Buat akun':'Jieun akun','Buat akun warga':'Jieun akun warga','Masuk ke akun':'Asup ka akun','Nama akun':'Ngaran akun','Tiket saya':'Tikét abdi','Muat ulang':'Muat deui','Antrean layanan':'Antrean palayanan','Surat, aduan, informasi, atau pendaftaran UMKM':'Surat, pangaduan, inpormasi, atawa pendaptaran UMKM','Status dan tanggapan petugas':'Status jeung waleran patugas','Profil, anggaran, dan dokumen':'Profil, anggaran, jeung dokumén','Agenda, berita, dan galeri':'Agenda, warta, jeung galéri','Produk dan dusun':'Produk jeung dusun','Lima tempat dan panduan kunjungan':'Lima tempat jeung pituduh kunjungan','Wisata, fasilitas, dan UMKM':'Wisata, fasilitas, jeung UMKM','Realisasi dan proyek':'Réalisasi jeung proyék','Cocokkan versi surat latihan':'Cocogkeun vérsi surat latihan','Coba sebagai admin':'Cobaan janten admin','Coba sebagai warga':'Cobaan janten warga','Tema terang / gelap':'Téma caang / poék','Judul permohonan':'Judul pamundut','Uraian singkat':'Pedaran singget','Buat tiket simulasi':'Jieun tikét simulasi','Simpan tiket lokal':'Simpen tikét lokal','Unduh draf':'Undeur draf','Daftarkan usaha':'Daptarkeun usaha','Cari usaha atau produk':'Paluruh usaha atawa produk','Cari nomor tiket atau judul':'Paluruh nomer tikét atawa judul','Semua layanan':'Sakabéh palayanan','Semua dusun':'Sakabéh dusun','Semua status':'Sakabéh status','Semua kategori':'Sakabéh katégori','Belum ada tiket.':'Teu acan aya tikét.','Simpan tanggapan':'Simpen waleran','Catatan untuk pemohon':'Catetan pikeun nu nyuhunkeun','Tambah isi':'Tambah eusi','Simpan isi':'Simpen eusi','Batal':'Bolay','Keterangan dan sumber':'Pedaran jeung sumber','Surat':'Surat','Usaha':'Usaha','Aduan':'Pangaduan','Informasi':'Inpormasi','Selesai':'Réngsé','Diterima':'Ditampi','Ditolak':'Ditampik','Diproses':'Nuju diurus','Perlu perbaikan':'Kedah dibebenah'
+  };
+  const originals=new WeakMap();
+  function translate(){
+    for(const el of document.querySelectorAll('#menu a,#ruang button,#pilih-warga,#pilih-tamu,#portal :is(button,strong,small,label,h2,option,#p-count,.p-lencana)')){
+      if(el.closest('article')&&!el.closest('form')&&!el.matches('button,.p-lencana'))continue;
+      for(const n of el.childNodes){
+        if(n.nodeType!==3)continue;
+        const key=originals.get(n)||n.data.trim();
+        if(!Object.hasOwn(terms,key))continue;
+        originals.set(n,key);
+        if(el.tagName==='OPTION'&&!el.hasAttribute('value'))el.value=key;
+        n.data=su?terms[key]:key;
+        el.lang=su?'su':'id';
+      }
+    }
+    $('#pa-lang').textContent=su?'Bahasa Indonesia':'Basa Sunda';
+    $('#pa-lang').setAttribute('aria-pressed',String(su));
+  }
+  $('#pa-lang').onclick=()=>{su=!su;translate();};
+
+  function menu() {
+    const items=[
+      ['new','scroll','Buat permohonan','Surat, aduan, informasi, atau pendaftaran UMKM'],
+      ['tickets','magnifying-glass',staff()?'Antrean layanan':'Lacak tiket','Status dan tanggapan petugas'],
+      ['archive','identification-card','Pemerintahan','Profil, anggaran, dan dokumen'],
+      ['news','calendar-dots','Papan desa','Agenda, berita, dan galeri'],
+      ['shops','storefront','Direktori usaha','Produk dan dusun'],
+      ['travel','path','Jalur Tenjolaut','Lima tempat dan panduan kunjungan']
+    ];
+    items.push(['map','map-trifold','Peta desa','Wisata, fasilitas, dan UMKM'],['funds','coins','Anggaran','Realisasi dan proyek']);
+    if(state.me)items.push(['verify','scroll','Cek nomor','Cocokkan versi surat latihan']);
+    if(staff())items.push(['report','calendar-dots','Laporan bulanan','Grafik dan cetak PDF']);
+    if(staff()) items.push(['manage','plant','Kelola isi','Draf dan terbitan']);
+    if(admin()) items.push(['roles','user','Administrasi','Akun dan riwayat perubahan']);
+    if(local&&state.me)items.push(['security','user','Keamanan akun','Verifikasi dua langkah']);
+    const controls = demo ? button(admin()?'Coba sebagai warga':'Coba sebagai admin','switch',true) :
+      local ? state.me?button('Keluar','logout'):button('Masuk','login',true)+button('Buat akun','register') : jump('Kontak kantor desa','kontak');
+    return row(button('Tema terang / gelap','theme'))+row(state.me?badge(state.me.username+' · '+state.me.access):'',controls)+
+      `<div class="p-grid">${items.map(([go,icon,name,desc])=>`<button data-go="${go}"><svg aria-hidden="true" class="ik"><use href="#i-${icon}"/></svg><strong>${name}</strong><small>${desc}</small></button>`).join('')}</div>`;
+  }
+  function login(register) {
+    return `<p>Gunakan nama akun samaran dan sandi khusus uji coba. Petugas menggunakan akun yang sudah diberi akses oleh admin.</p>
+    <form data-action="${register?'register':'login'}">
+      ${field('username','Nama akun','','required pattern="[A-Za-z0-9_]{4,32}" autocomplete="username"')}
+      <small>4–32 huruf, angka atau garis bawah.</small>
+      ${field('password','Sandi (12–128 karakter)','',`type="password" required minlength="12" maxlength="128" autocomplete="${register?'new':'current'}-password"`)}
+      ${register?'':field('otp','Kode authenticator bila sudah aktif','','inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"')}
+      ${row(submit(register?'Buat akun':'Masuk'),button(register?'Sudah punya akun':'Buat akun warga',register?'login':'register'))}</form>`;
+  }
+  function requestForm() {
+    return `<p>Gunakan contoh tanpa nama lengkap, NIK, alamat rumah, kontak pribadi, atau foto dokumen.</p>
+    <form data-action="ticket">
+      <div class="p-set">${choose('kind','Layanan',R.kinds,selected)}${choose('area','Dusun',[...R.areas,'Lainnya'])}</div>
+      <p id="p-hint"></p>
+      ${field('title','Judul permohonan','','required minlength="3" maxlength="110"')}
+      ${area('body','Uraian singkat','',10,1500)}
+      ${row(enabled?submit(demo?'Buat tiket simulasi':'Simpan tiket lokal'):'',button('Unduh draf','download'))}
+    </form><p><small>Draf disimpan sebagai teks di perangkat. Draf ini bukan surat resmi.</small></p>`;
+  }
+  function hint() {
+    const kind=$('#portal [name=kind]').value;
+    $('#p-hint').textContent=({Surat:'Sebutkan jenis surat dan keperluannya.',Aduan:'Jelaskan masalah, kapan terjadi, dan patokan lokasi umum. Untuk keadaan darurat, hubungi petugas secara langsung.',Informasi:'Sebutkan informasi atau dokumen yang diperlukan beserta tahunnya.',Usaha:'Tulis nama usaha contoh, kategori, produk, dan kisaran harga. Petugas memeriksa usulan sebelum diterbitkan.'})[kind];
+  }
+  function timeline(t) {
+    const reply=t.status==='Perlu perbaikan';
+    const actions=R.transitions[t.status];
+    const allow=actions.length && (reply?t.owner===state.me.id:staff());
+    return `<article>${badge(t.status)} <strong>${esc(t.code)}</strong>
+      <h3>${esc(t.title)}</h3><small>${t.kind} · ${t.area}</small><p>${esc(t.body)}</p>
+      <ol><li>Diterima<time>${stamp(t.created)}</time></li>
+      ${t.history.map(h=>`<li><strong>${esc(h.status)} · ${esc(h.by)}</strong><time>${stamp(h.at)}</time><p>${esc(h.note)}</p></li>`).join('')}</ol>
+      ${t.reviewed_at?badge('Disetujui untuk latihan · '+stamp(t.reviewed_at)):admin()&&t.kind==='Surat'&&t.status==='Selesai'?row(button('Setujui surat latihan','review',false,t.id)):''}
+      ${t.kind==='Surat'?row(button('Surat latihan / PDF','letter',false,t.id)):''}
+      ${t.kind==='Usaha'&&staff()?row(button('Siapkan draf UMKM','convert',false,t.id)):''}
+      ${allow?`<form data-action="change" data-id="${t.id}">
+        ${reply?'<input type="hidden" name="status" value="Diterima">':choose('status','Status berikutnya',actions)}
+        ${area('note',reply?'Lengkapi keterangan tanpa data pribadi':'Catatan untuk pemohon','',5,600)}
+        ${row(submit(reply?'Kirim perbaikan':'Simpan tanggapan'))}</form>`:''}</article>`;
+  }
+  const filterBox = (placeholder,filters) => `<form id="p-filter">${field('query',placeholder,'','type="search" maxlength="110"')}<div class="p-set">${filters}</div></form><p id="p-count" role="status"></p><div id="p-list"></div>`;
+  function listing() {
+    const f=new FormData($('#p-filter'));
+    const q=f.get('query').trim().toLowerCase();
+    const matches=x=>['area','category','kind','status'].every(k=>!f.get(k)||f.get(k)===x[k]) && [x.title,x.body,x.code,x.area,x.category,x.kind].join(' ').toLowerCase().includes(q);
+    let items,render;
+    if(current==='tickets') { items=state.tickets;render=timeline; }
+    if(current==='shops') { items=publicPosts().filter(x=>x.kind==='UMKM');render=card; }
+    if(current==='manage') { items=state.posts;render=x=>`<article>${badge(x.published?'Terbit':'Draf')} ${esc(x.kind)}<h3>${esc(x.title)}</h3>
+      ${row(button('Sunting','edit',false,x.id),x.published?'':button('Hapus draf','remove',false,x.id))}</article>`; }
+    if(current==='archive'){ items=publicPosts().filter(x=>archives.includes(x.kind));render=card; }
+    const result=items.filter(matches);
+    $('#p-count').textContent=result.length?'Ditemukan '+result.length+' entri.':items.length?'Tidak ada hasil. Coba ubah pencarian.':({tickets:'Belum ada tiket.',manage:'Belum ada isi tambahan.',archive:'Belum ada arsip tambahan dari petugas.',shops:'Belum ada penjual terverifikasi.'})[current];
+    $('#p-list').innerHTML=result.slice(page*10,page*10+10).map(render).join('')+row(page?button('Sebelumnya','prev'):'',result.length>(page+1)*10?button('Berikutnya','next'):'');
+  }
+  const archives=['Data desa','Perangkat','Anggaran','Pembangunan','Peraturan','Formulir'];
+  function archive() {
+    const projects=[...document.querySelectorAll('#rel-kabar li.kabar a')].filter(a=>/kapol\.id|kabarpemuda\.id/.test(a.hostname));
+    return `<article><h3>Profil dan perangkat</h3><p>Kantor desa berada di Hambawang dan melayani tiga dusun, yaitu Hambawang, Pendeuy, dan Tenjolaut.</p>
+      <p>Hasil pilkades 2026 mencatat Wiyatno sebagai calon terpilih. Susunan lengkap perangkat masih menunggu dokumen desa.</p>
+      ${jump('Lihat profil dan sumber data','profil-lengkap')}</article>
+      <article><h3>Pembangunan dan anggaran</h3>
+      ${projects.map(a=>`<p>${link(a.querySelector('h3').textContent,a.href)}<br><small>${esc(a.querySelector('small').textContent)}</small></p>`).join('')}
+      <p>Berita pembangunan belum memuat rincian lengkap APBDes. ${jump('Lihat panduan anggaran','layanan-anggaran')}.</p></article>
+      ${row(button('Minta informasi','info',true),button('Unduh draf permohonan','template'))}
+      ${filterBox('Cari arsip terbitan petugas',choose('kind','Jenis arsip',archives,'','Semua jenis'))}`;
+  }
+  function news() {
+    const posts=publicPosts().filter(p=>['Darurat','Pengumuman','Agenda','Berita','Galeri'].includes(p.kind));
+    const order=['Darurat','Pengumuman','Agenda','Berita','Galeri'];
+    return row(jump('Kalender tahunan','agenda'),jump('Berita desa','berita'),jump('Galeri Tenjolaut','foto-1'))+
+      (posts.length ? posts.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||(a.day||'').localeCompare(b.day||'')).map(card).join('') :
+      '<p>Belum ada pengumuman tambahan. Pilih kalender untuk melihat agenda rutin.</p>');
+  }
+  function shops() {
+    const categories=[...new Set(publicPosts().filter(x=>x.kind==='UMKM').map(x=>x.category))];
+    const images=[...document.querySelectorAll('#produk .pos img')];
+    return row(button('Daftarkan usaha','shop',true),jump('Buatan warga','produk'))+
+      filterBox('Cari usaha atau produk',choose('area','Dusun',R.areas,'','Semua dusun')+choose('category','Kategori',categories,'','Semua kategori'))+
+      `<h3>Inspirasi produk</h3><small>Ilustrasi dari halaman desa. Harga dan penjual belum dikonfirmasi.</small>
+      ${['Opak ketan','Batu bata','Kerajinan kayu'].map((x,i)=>`<article class="p-ph"><img src="${esc(images[i].src)}" alt=""><strong>${x}</strong></article>`).join('')}`;
+  }
+  function travel() {
+    const stops=[...document.querySelectorAll('[data-g=tempat] strong')];
+    return `<p>Dalam liputan tahun 2020, Pemkab menggambarkan jalan menuju Pasir Putih sebagai jalur kaki yang naik turun. ${link('Baca liputan Pemkab','https://sumedangkab.go.id/berita/ada-pasir-putih-di-tenjolaut')}</p>
+      <article><h3>Sebelum berangkat</h3><p>Konfirmasi izin masuk, kondisi jalan, pemandu, parkir, toilet, dan akses bagi pengunjung dengan mobilitas terbatas. Jalur ini hanya ilustrasi.</p>${jump('Tanya kantor desa','tanya')}</article>
+      <ol>${stops.map((x,i)=>`<li>${jump((i+1)+'. '+x.textContent,'perhentian-'+(i+1))}</li>`).join('')}</ol>
+      ${publicPosts().filter(p=>p.kind==='Wisata').map(card).join('')}`;
+  }
+  function editor(p={}) {
+    return `<form data-action="post">
+      <div class="p-set">${choose('kind','Jenis isi',R.sections,p.kind)}${choose('area','Dusun',R.areas,p.area,'Seluruh desa')}</div>
+      ${field('title','Judul',p.title,'required minlength="3" maxlength="110"')}
+      ${area('body','Keterangan dan sumber',p.body,5,2200)}
+      <label>Unggah foto (JPG, PNG, WebP hingga 6 MB)<input type="file" name="upload" accept="image/jpeg,image/png,image/webp"></label>
+      ${p.photo?'<img class="pa-photo" alt="Foto saat ini" src="'+esc(p.photo)+'"><label><input type="checkbox" name="clearPhoto"> Hapus foto lama</label>':''}
+      <small>Gunakan foto yang diizinkan untuk terbit. Hindari data pribadi dan dokumen identitas.</small>
+      ${field('url','Tautan HTTPS ke sumber, foto, atau kontak yang disetujui',p.url,'type="url" maxlength="1024"')}
+      ${field('day','Tanggal kegiatan, dokumen, atau batas akhir pengumuman darurat',p.day,'type="date" min="1900-01-01" max="9999-12-31"')}
+      <div class="p-set" id="p-shop">${field('category','Kategori usaha',p.category,'maxlength="50"')}${field('price','Harga (Rp)',p.price,'type="number" min="0" max="2147483647"')}</div>
+      <div id="amounts"><small>Isi kedua angka untuk menambahkan grafik. Kosongkan untuk mempertahankan rincian lama.</small><div class="p-set">${field('plan','Pagu (Rp)','','type="number" min="1" max="99999999999999"')}${field('spent','Realisasi (Rp)','','type="number" min="0" max="99999999999999"')}</div></div>
+      <label><input type="checkbox"  name="published" ${p.published?'checked':''}> Terbitkan untuk semua pengunjung lokal</label>
+      <p><small>Periksa sumber dan izin sebelum menerbitkan. Hapus centang untuk menyimpan sebagai draf atau menarik terbitan. Perubahan hanya berlaku pada Ruang warga.</small></p>
+      ${row(submit('Simpan isi'),button('Batal','manage'))}</form>`;
+  }
+  function roles() {
+    return `<p>Pastikan pemilik akun benar sebelum memberi akses. Petugas dapat membaca semua tiket dan menerbitkan konten.</p>
+      ${demo?'<p>Perubahan hak akses tersedia di server lokal.</p>':state.accounts.map(x=>`<article><strong>${esc(x.username)}</strong> ${badge(x.access)}
+        ${x.access==='admin'?'':row(button(x.access==='warga'?'Jadikan petugas':'Cabut akses petugas','access',false,x.id))}</article>`).join('')}
+      <h3>Riwayat terbaru</h3><ol>${state.audit.map(x=>`<li>${esc(x.username)} · ${esc(x.action)}<br>${esc(x.target)}<time>${stamp(x.at)}</time></li>`).join('')}</ol>`;
+  }
+  function show(go,id) {
+    if (['new','complaint','info','shop'].includes(go)) {
+      selected=({new:'Surat',complaint:'Aduan',info:'Informasi',shop:'Usaha'})[go];
+      go='new';
+    }
+    if(['tickets','new'].includes(go)&&!state.me&&local) {
+      target=go==='new'?({Surat:'new',Aduan:'complaint',Informasi:'info',Usaha:'shop'})[selected]:go;
+      go='login';
+    }
+    if(go==='home')target='home';
+    if((['manage','edit','report'].includes(go)&&!staff())||(go==='roles'&&!admin()))go='home';
+    current=go;page=0;
+    record=id?state.posts.find(x=>x.id===id):undefined;
+    const views={
+      security:['Keamanan akun',security],
+      home:['Pilih layanan',menu],login:['Masuk ke akun',()=>login(false)],register:['Buat akun warga',()=>login(true)],
+      new:['Buat permohonan',requestForm],
+      tickets:[staff()?'Antrean layanan':'Tiket saya',()=>enabled?row(button('Muat ulang','reload'),button('Buat permohonan','new',true))+
+        filterBox('Cari nomor tiket atau judul',choose('kind','Layanan',R.kinds,'','Semua layanan')+choose('status','Status',Object.keys(R.transitions),'','Semua status')):jump('Tanya petugas','tanya')],
+      map:['Peta desa',mapView],funds:['Transparansi anggaran',budget],report:['Laporan layanan',report],
+      letter:['Surat latihan',()=>letter(state.tickets.find(x=>x.id===id))],
+      verify:['Cek nomor',()=>'<form data-action="verify">'+field('number','Nomor lengkap dari QR','','required maxlength="80"')+row(submit('Periksa'))+'</form><p id="check-result" role="status"></p>'],
+      archive:['Pemerintahan',archive],news:['Papan desa',calendar],travel:['Jalur Tenjolaut',travel],shops:['Direktori usaha',shops],
+      manage:['Kelola isi',()=>row(button('Tambah isi','edit',true),button('Muat ulang','reload'))+filterBox('Cari terbitan dan draf',choose('kind','Jenis isi',R.sections,'','Semua jenis'))],
+      edit:[record?'Sunting isi':'Tambah isi',()=>editor(record)],roles:['Administrasi',roles]
+    };
+    const [title,render]=views[go];
+    panel.innerHTML=`<small class="p-lokal"><strong>${mode}.</strong> ${warning}</small><h2 id="nama-halaman" tabindex="-1">${title}</h2>${flash?`<p role="status" class="p-flash">${esc(flash)}</p>`:''}${render()}`;
+    flash='';
+    if($('#p-filter'))listing();
+    if(go==='new')hint();
+    if(go==='edit')extraFields();
+    translate();
+    $('#nama-halaman').focus({preventScroll:true});
+    dlg.scrollTop=0;
+  }
+  function download(form) {
+    const v=form?Object.fromEntries(new FormData(form)):{kind:'Informasi'};
+    if(form) R.ticket(v);
+    const text=['DRAF LATIHAN • DESA PADAASIH','Tidak dikirim. Bukan dokumen resmi.','',v.kind,'Dusun  '+(v.area||'________'),'Judul  '+(v.title||'________'),v.body||'Informasi yang diminta dan tahun dokumen ____________________','','Jangan cantumkan NIK atau salinan identitas.'].join('\n');
+    const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='Draf-Padaasih.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }
+  document.addEventListener('click',e=>{
+    const open=e.target.closest('[data-open]');
+    if(!open)return;
+    e.preventDefault();
+    dlg.showModal();
+    panel.innerHTML='<h2 id="nama-halaman">Memuat…</h2>';
+    run(async()=>{await refresh();show(open.dataset.open);});
+  });
+  dlg.addEventListener('close',()=>{panel.replaceChildren();target='home';$('#p-error').textContent='';});
+  dlg.addEventListener('click',e=>{
+    if(e.target.closest('[data-close],[data-jump]')) {dlg.close();return;}
+    const btn=e.target.closest('[data-go]');
+    if(!btn)return;
+    const {go,id}=btn.dataset;
+    run(async()=>{
+      if(go==='template'||go==='download')return download(go==='download'?$('#portal form'):null);
+      if(go==='review'){
+        const t=state.tickets.find(x=>x.id===id);
+        await api('review',{id,version:t.version});await refresh();show('tickets');return;
+      }
+      if(go==='theme'){dlg.classList.toggle('dark');return;}
+      if(go==='print'){window.print();return;}
+      if(go==='next'||go==='prev'){page+=go==='next'?1:-1;listing();dlg.scrollTop=0;return;}
+      if(go==='convert'){
+        const t=state.tickets.find(x=>x.id===id);
+        show('edit');
+        const f=$('#portal form').elements;
+        f.kind.value='UMKM';f.title.value=t.title;f.body.value=t.body;f.area.value=R.areas.includes(t.area)?t.area:'';
+        extraFields();announce(Error('Tinjau dan hapus informasi pribadi sebelum publikasi.'));return;
+      }
+      let next=go;
+      if(['logout','switch','reload','remove','access'].includes(go)){
+        if(go==='remove'){
+          if(!confirm('Hapus draf ini secara permanen?'))return;
+          await api(go,{id,version:state.posts.find(x=>x.id===id).version});next='manage';
+        } else if(go==='access'){
+          const x=state.accounts.find(x=>x.id===id);
+          const access=x.access==='warga'?'petugas':'warga';
+          if(!confirm('Ubah akses '+x.username+' menjadi '+access+'?'))return;
+          await api(go,{id,access});next='roles';
+        } else if(go==='reload')next=current;
+        else {await api(go,{});next='home';}
+        await refresh();
+      }
+      show(next,id);
+    });
+  });
+  dlg.addEventListener('input',e=>{
+    if(e.target.closest('#p-filter')){page=0;listing();}
+    if(e.target.name==='month'&&e.target.value){month=e.target.value;show('report');}
+    if(e.target.name==='layer'){layer=e.target.value;show('map');}
+    if(e.target.name==='kind'){
+      if(current==='new')hint();
+      if(current==='edit')extraFields();
+    }
+  });
+  dlg.addEventListener('submit',e=>{
+    e.preventDefault();
+    const form=e.target, path=form.dataset.action;
+    if(!path)return;
+    run(async()=>{
+      const p=Object.fromEntries(new FormData(form));
+      if(path==='verify'){
+        const t=state.tickets.find(t=>t.kind==='Surat'&&'LATIHAN/'+t.code+'/'+t.version===p.number.trim());
+        $('#check-result').textContent=t?'Versi cocok · '+t.title+' · '+t.status:'Tidak ditemukan, tidak berhak, atau versi sudah berubah.';return;
+      }
+      let next=target;
+      if(path==='post'){
+        p.photo=p.upload?.size?await photoData(p.upload):p.clearPhoto?'':record?.photo||'';
+        delete p.upload;
+        if(['Anggaran','Pembangunan'].includes(p.kind)&&(p.plan||p.spent)){
+          R.check(p.plan&&p.spent&&/^\d+$/.test(p.plan)&&/^\d+$/.test(p.spent),'Isi pagu dan realisasi dalam rupiah.');
+          p.body='Pagu Rp'+p.plan+' · Realisasi Rp'+p.spent+'\n'+p.body.replace(/^Pagu Rp\d+ · Realisasi Rp\d+\n/,'');
+        }
+        if(record)Object.assign(p,{id:record.id,version:record.version});
+        p.published=p.published==='on';R.post(p);next='manage';
+      }
+      if(path==='change'){
+        const t=state.tickets.find(x=>x.id===form.dataset.id);
+        Object.assign(p,{id:t.id,version:t.version});
+        R.change(t,p,state.me);next='tickets';
+      }
+      if(path==='ticket'){R.ticket(p);next='tickets';}
+      const result=await api(path,p);
+      if(path==='otp-start'){
+        if(!dlg.open||!form.isConnected)return;
+        const qr=qrcode(0,'M');qr.addData(result.uri);qr.make();
+        form.dataset.action='otp-confirm';
+        form.innerHTML='<p>Pindai dengan aplikasi authenticator atau masukkan kunci berikut dalam lima menit. Jangan bagikan kunci ini.</p>'+qr.createSvgTag(4,16)+'<p>'+esc(result.key)+'</p>'+otpInput()+row(submit('Aktifkan verifikasi'));
+        return;
+      }
+      if(path==='otp-confirm'){await refresh();show('security');return;}
+      flash=path==='ticket'?'Tiket '+result.code+' tersimpan.':path==='change'?'Tanggapan tersimpan.':path==='post'?'Isi tersimpan.':'Berhasil masuk.';
+      await refresh();show(next);
+    });
+  });
+  document.querySelectorAll('[data-open],#ruang').forEach(x=>x.hidden=false);
+  $('#p-mode').textContent=mode;
+  refresh().catch(()=>{$('#p-mode').textContent='Server belum siap';});
+})();

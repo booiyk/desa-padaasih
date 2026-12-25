@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
       - name: Ambil berkas situs saja
-        run: mkdir _situs && cp -r index.html 404.html ikon.svg ikon-180.png css js font foto _situs/
+        run: mkdir _situs && cp -r index.html 404.html robots.txt sitemap.xml ikon.svg ikon-180.png ikon-192.png ikon-512.png app.webmanifest sw.js css js font foto _situs/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _situs

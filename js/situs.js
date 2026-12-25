@@ -602,8 +602,9 @@
     };
     // Jangan mengubah alamat ketika kartu hanya bergeser akibat rotasi layar.
     let interaksi = false, selesai;
+    document.addEventListener('buka-foto', () => { clearTimeout(selesai); interaksi = false; });
     for (const jenis of ['pointerdown','wheel','keydown','touchstart']) {
-      rel.addEventListener(jenis, () => { interaksi = true; }, {passive:true});
+      rel.addEventListener(jenis, (e) => { clearTimeout(selesai); interaksi = jenis !== 'keydown' || !e.target.closest('.bingkai'); }, {passive:true});
     }
     rel.addEventListener('scroll', () => {
       antre ||= requestAnimationFrame(gambar);
@@ -841,6 +842,7 @@
 
     const buka = (n, riwayat) => {
       if (kotak.open) return;
+      document.dispatchEvent(new Event('buka-foto'));
       const kecil = $('img', bingkai[n]), dari = kecil.getBoundingClientRect();
       // Selama foto besar masih diunduh, foto kecil yang sudah ada mengisi tempatnya.
       if (kecil.currentSrc) foto[n].style.background = `url("${kecil.currentSrc}") 0 0/100% 100%`;

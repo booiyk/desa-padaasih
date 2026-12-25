@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<link rel="manifest" href="app.webmanifest">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Desa Padaasih, Conggeang, Sumedang</title>
@@ -29,7 +30,8 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebPage","name":"Desa Padaasih, Conggeang, Sumedang","inLanguage":"id-ID","description":"Konsep panduan layanan warga dan wisata Desa Padaasih, bukan situs resmi desa.","about":{"@type":"Place","name":"Desa Padaasih","address":{"@type":"PostalAddress","addressLocality":"Conggeang, Sumedang","addressRegion":"Jawa Barat","addressCountry":"ID"}}}
 </script>
-<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="css/portal.css">
+<script src="js/awal.js"></script>
 </head>
 <body>
 <a class="lompat" href="#layanan">Langsung ke layanan</a>
@@ -100,6 +102,19 @@
 <li data-g="tempat"><a href="#perhentian-4"><svg class="ik" aria-hidden="true"><use href="#i-waves"/></svg><strong>Pasir Putih, Blok Jukut</strong><span>Jalur Tenjolaut, perhentian 4</span></a></li>
 <li data-g="tempat"><a href="#perhentian-5"><svg class="ik" aria-hidden="true"><use href="#i-binoculars"/></svg><strong>Titik pandang Tenjolaut</strong><span>Jalur Tenjolaut, perhentian 5</span></a></li>
 </ul>
+</section>
+
+<section id="ruang" aria-label="Ruang warga" hidden>
+<div class="p-papan">
+<div><p class="penanda" id="p-mode">Portal desa</p><h2>Ruang warga</h2>
+<button type="button" data-open="home">Semua menu <span aria-hidden="true">↗</span></button> <button id="pa-lang" type="button" aria-pressed="false">Basa Sunda</button></div>
+<div class="p-jalan">
+<button data-open="new"><svg class="ik" aria-hidden="true"><use href="#i-scroll"/></svg>Ajukan surat</button>
+<button data-open="complaint"><svg class="ik" aria-hidden="true"><use href="#i-megaphone-simple"/></svg>Buat aduan</button>
+<button data-open="tickets"><svg class="ik" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>Lacak tiket</button>
+<button data-open="shops"><svg class="ik" aria-hidden="true"><use href="#i-storefront"/></svg>Cari usaha</button>
+</div></div>
+<div id="p-kabar"></div>
 </section>
 
 <div class="gelombang">
@@ -205,6 +220,7 @@
 <div><dt>Visi</dt><dd>Padaasih SMART</dd></div>
 <div><dt>Misi</dt><dd>Mewujudkan kesejahteraan warga dengan memenuhi kebutuhan lahir dan batin melalui pelayanan desa.</dd></div>
 <div><dt>Tujuan</dt><dd>Meningkatkan kemampuan perangkat desa agar layanan lebih efektif dan merata. <a href="https://desapadaasih.sumedangkab.go.id/profil" target="_blank" rel="noopener">Profil di portal Pemkab</a></dd></div>
+<div><dt>Catatan desa</dt><dd>Pada 2013, Padaasih tercatat sebagai desa swakarsa. Data berikutnya dirangkum dalam <a href="https://sumedangtandang.com/direktori/detail/desa-padaasih.htm" rel="noopener" target="_blank">riwayat wilayah dan penduduk</a>.</dd></div>
 <div><dt>Hasil pilkades</dt><dd>Wiyatno terpilih untuk periode 2026–2034. <a href="https://sumedangtandang.com/warta/hasil-pilkades-padaasih-wiyatno-menang" target="_blank" rel="noopener">Hasil pilkades</a> dan <a href="https://www.radarsumedang.id/2026/12/05/93-kepala-desa-dilantik-harapan-baru-untuk-kesejahteraan-masyarakat-desa/" target="_blank" rel="noopener">pelantikan</a></dd></div>
 <div><dt>Penduduk</dt><dd>1.749 perempuan dan 1.727 laki-laki</dd></div>
 <div><dt>Dusun</dt><dd>Hambawang, Pendeuy, dan Tenjolaut (7&nbsp;RW, 35&nbsp;RT)</dd></div>
@@ -224,7 +240,7 @@
 <li><div class="pos"><p class="kop"><svg class="tanda" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 15C15 5 29 3 45 6"/><path d="M3 26C16 15 30 13 45 17"/><path d="M3 37C17 26 31 24 45 28"/></svg><span><strong>Olahan makanan</strong><small>Foto sementara</small></span></p><p>Opak ketan, camilan khas Sunda.</p><p><a href="#tanya" data-tanya="Halo, saya ingin membeli olahan makanan buatan warga Padaasih. Siapa yang bisa saya hubungi?">Tanya cara membeli</a></p><img src="foto/opak.webp" alt="Lima keping opak ketan di piring" loading="lazy" width="483" height="456"></div></li>
 <li><div class="pos"><p class="kop"><svg class="tanda" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 15C15 5 29 3 45 6"/><path d="M3 26C16 15 30 13 45 17"/><path d="M3 37C17 26 31 24 45 28"/></svg><span><strong>Batu bata</strong><small>Foto sementara</small></span></p><p>Dicetak lalu dijemur sebelum dibakar.</p><p><a href="#tanya" data-tanya="Halo, saya ingin membeli batu bata buatan warga Padaasih. Siapa yang bisa saya hubungi?">Tanya cara membeli</a></p><img src="foto/bata.webp" alt="Batu bata mentah dijemur berjajar" loading="lazy" width="500" height="472"></div></li>
 <li><div class="pos"><p class="kop"><svg class="tanda" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 15C15 5 29 3 45 6"/><path d="M3 26C16 15 30 13 45 17"/><path d="M3 37C17 26 31 24 45 28"/></svg><span><strong>Kerajinan kayu</strong><small>Foto sementara</small></span></p><p>Dikerjakan di bengkel warga.</p><p><a href="#tanya" data-tanya="Halo, saya ingin membeli kerajinan kayu buatan warga Padaasih. Siapa yang bisa saya hubungi?">Tanya cara membeli</a></p><img src="foto/kayu.webp" alt="Perajin mengukur rangka kayu di bengkel" loading="lazy" width="483" height="456"></div></li>
-<li><div class="pos ajak"><h3>Punya usaha di Padaasih?</h3><p>Tanyakan cara menampilkan usaha Anda di sini.</p><a class="pil kuning" href="#tanya" data-tanya="Halo, saya warga Padaasih dan ingin mendaftarkan usaha saya.">Tanya cara mendaftar</a></div></li>
+<li><div class="pos ajak"><h3>Punya usaha di Padaasih?</h3><button hidden type="button" data-open="shops" class="pil">Direktori usaha</button><p>Lihat direktori atau coba daftarkan usaha di Ruang warga.</p><a class="pil kuning" href="#tanya" data-tanya="Halo, saya warga Padaasih dan ingin mendaftarkan usaha saya.">Tanya cara mendaftar</a></div></li>
 </ul>
 </section>
 </div>
@@ -235,7 +251,7 @@
 <div class="jawaban">
 <details><summary>Apa yang perlu saya bawa?</summary><p>Pilih <a href="#layanan-surat">surat desa</a> atau <a href="#layanan-ktp-kk-akta">KTP, KK, dan akta</a>. Konfirmasikan dokumen asli, salinan, biaya, dan lama proses dengan petugas.</p></details>
 <details><summary>Kapan kantor buka?</summary><p id="jam-panduan">Jam layanan belum terkonfirmasi. Tanyakan hari dan jam buka sebelum berangkat, terutama menjelang libur.</p><a href="#tanya" data-tanya="Halo, pada hari dan jam berapa kantor Desa Padaasih melayani warga minggu ini?">Siapkan pertanyaan tentang jam buka</a></details>
-<details><summary>Bisakah saya mengajukan surat di sini?</summary><p>Halaman ini menyediakan panduan. Untuk mengajukan surat, hubungi <a href="#kontak">kantor desa</a>. Menyalin pesan belum mengirim permohonan. Jangan kirim NIK atau foto dokumen lewat media sosial.</p></details>
+<details><summary>Bisakah saya mengajukan surat di sini?</summary><p>Ruang warga menyediakan simulasi surat dan pelacakan tiket. Semua percobaan tetap di perangkat ini. Untuk mengajukan surat, hubungi <a href="#kontak">kantor desa</a>. Menyalin pesan belum mengirim permohonan. Jangan kirim NIK atau foto dokumen lewat media sosial.</p></details>
 <details><summary>Di mana saya bisa melihat anggaran?</summary><p>Buka <a href="#layanan-anggaran">Anggaran desa</a> untuk informasi APBDes, laporan realisasi, dan tautan capaian kinerja.</p></details>
 <details><summary>Ke mana menyampaikan aduan?</summary><p>Buka <a href="#layanan-aduan">Sampaikan aduan</a> untuk menyiapkan pesan atau menuju LAPOR!. Simpan nomor laporan bila kanal yang Anda gunakan memberikannya.</p></details>
 </div>
@@ -256,7 +272,7 @@
 <div><dt>WhatsApp</dt><dd id="nomor">Belum terverifikasi</dd></div>
 <div><dt>APBDes</dt><dd id="apbdes"><a href="#layanan-anggaran">Cara meminta dokumen</a></dd></div>
 </dl></div>
-<div><h2>Langsung ke</h2><ul class="cepat"><li><a href="#layanan">Layanan desa</a></li><li><a href="#agenda">Agenda desa</a></li><li><a href="#jalur">Jalur Tenjolaut</a></li><li><a href="#profil">Profil desa</a></li><li><a href="#panduan">Panduan warga</a></li><li><a href="#layanan-posyandu">Posyandu</a></li></ul></div>
+<div><h2>Langsung ke</h2><ul class="cepat"><li><a hidden data-open="home" href="#ruang">Ruang warga</a></li><li><a href="#layanan">Layanan desa</a></li><li><a href="#agenda">Agenda desa</a></li><li><a href="#jalur">Jalur Tenjolaut</a></li><li><a href="#profil">Profil desa</a></li><li><a href="#panduan">Panduan warga</a></li><li><a href="#layanan-posyandu">Posyandu</a></li></ul></div>
 <form id="tanya"><h2><label for="isi-tanya">Tanya kantor desa</label></h2><textarea id="isi-tanya" rows="4" maxlength="1200" aria-describedby="privasi" placeholder="Tulis pertanyaan Anda"></textarea>
 <p id="privasi" class="kecil">Hindari NIK, nomor KK, dan data pribadi.</p>
 <fieldset id="pilihan-draf" hidden><legend>Gunakan pesan baru?</legend><p id="contoh-draf"></p><button type="button" id="ganti-draf">Ganti pesan</button><button type="button" id="jaga-draf">Pertahankan tulisan</button></fieldset><div class="aksi"><button type="submit" class="pil">Salin pesan</button><a id="surel" href="mailto:padaasihdesa@yahoo.com">Buka email</a><a href="https://www.instagram.com/desa_padaasih/" target="_blank" rel="noopener">Instagram</a></div><p class="kecil" id="status-tanya" role="status">Salin lalu tempel pesan di Instagram, atau buka email dan kirim dari aplikasi Anda.</p></form>
@@ -287,6 +303,14 @@
 <button type="button" id="foto-zoom" aria-pressed="false" aria-controls="rel">Perbesar</button><button type="button" id="foto-bagikan" aria-live="polite">Salin tautan</button><button type="button" id="foto-tutup">Tutup</button>
 </dialog>
 <!-- Kalau skrip gagal diunduh atau browser terlalu lama, halaman kembali ke versi tanpa skrip. -->
-<script src="js/situs.js" onload="this.k=document.documentElement.classList;this.k.contains('siap')||this.k.remove('js')" onerror="document.documentElement.classList.remove('js')"></script>
+<dialog id="portal" aria-labelledby="nama-halaman">
+<div class="p-atas"><button type="button" data-go="home">Ruang warga</button><button type="button" data-close aria-label="Tutup ruang warga">×</button></div>
+<div id="p-isi"></div>
+<p id="p-error" role="alert"></p>
+</dialog>
+<script src="js/situs.js"></script>
+<script src="js/aturan.js"></script>
+<script src="js/qrcode.js"></script>
+<script src="js/portal.js"></script>
 </body>
 </html>

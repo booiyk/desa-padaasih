@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /desa-padaasih/
+Sitemap: https://booiyk.github.io/desa-padaasih/sitemap.xml
