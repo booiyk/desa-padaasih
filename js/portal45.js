@@ -249,7 +249,7 @@
   }
   const places=()=>publicPosts().filter(p=>p.details?.lat!=null&&(layer==='Semua'||p.kind===(layer==='Fasilitas'?'Data desa':layer)));
   function geo(list=places()){
-    if(!list.length)return '<p>Belum ada koordinat terbit pada lapisan ini.</p>';
+    if(!list.length)return layer==='Wisata'?'':'<p>Belum ada koordinat terbit pada lapisan ini.</p>';
     const xs=list.map(x=>x.details.lon),ys=list.map(x=>x.details.lat);
     const x0=Math.min(...xs),y0=Math.min(...ys),dx=Math.max(...xs)-x0,dy=Math.max(...ys)-y0;
     const cos=Math.cos((y0+dy/2)*Math.PI/180),span=Math.max(dx*cos,dy,0.0001);
@@ -421,7 +421,8 @@
       ['alerts','calendar-dots','Notifikasi','Kabar layanan dan pengingat'],
       ['population','user','Penduduk','Rekap per tanggal dan dusun'],
       ['new','scroll','Buat permohonan','Surat, aduan, informasi, atau pendaftaran UMKM'],
-      ['tickets','magnifying-glass',staff()?'Antrean layanan':'Lacak tiket','Status dan tanggapan petugas'],
+      ['tickets','magnifying-glass',staff()?'Antrean layanan':enabled?'Lacak tiket':'Tanya status',enabled?'Status dan tanggapan petugas':'Cara menanyakan permohonan ke kantor'],
+      ['dokumen','scroll','Pusat unduhan','Panduan dan contoh permohonan'],
       ['archive','identification-card','Pemerintahan','Profil, anggaran, dan dokumen'],
       ['news','calendar-dots','Papan desa','Agenda, berita, dan galeri'],
       ['shops','storefront','Direktori usaha','Produk dan dusun'],
@@ -452,11 +453,13 @@
   function requestForm() {
     return `<p>Gunakan contoh tanpa nama lengkap, NIK, alamat rumah, kontak pribadi, atau foto dokumen.</p>
     <form data-action="ticket">
+      <h3>1. Pilih layanan dan lokasi</h3>
       <div class="p-set">${choose('kind','Layanan',R.kinds,selected)}${choose('area','Dusun',[...R.areas,'Lainnya'])}</div>
       <div id="letter-menu">${choose('letter_type','Jenis surat',R.letters,'Lainnya')}<p id="guide-letter"></p></div>
-      <p id="p-hint"></p>
+      <h3>2. Jelaskan keperluan</h3><p id="p-hint"></p>
       ${field('title','Judul permohonan','','required minlength="3" maxlength="110"')}
       ${area('body','Uraian singkat','',10,1500)}
+      <h3>3. Periksa dan simpan</h3><details id="pratinjau"><summary>Periksa isi draf</summary><p></p></details>
       ${row(enabled?submit(demo?'Buat tiket simulasi':'Simpan tiket lokal'):'',button('Unduh draf','download'))}
     </form><p><small>Draf disimpan sebagai teks di perangkat. Draf ini bukan surat resmi.</small></p>`;
   }
@@ -523,7 +526,7 @@
   function shops() {
     const categories=[...new Set(publicPosts().filter(x=>x.kind==='UMKM').map(x=>x.category))];
     const images=[...document.querySelectorAll('#produk .pos img')];
-    return row(button('Daftarkan usaha','shop',true),button('Daftar belanja','cart'),jump('Buatan warga','produk'))+
+    return row(button('Daftarkan usaha','shop',true),button('Daftar belanja','cart'),jump('Buatan warga','produk'),button('Peta usaha','petashop'))+
       filterBox('Cari usaha atau produk',choose('area','Dusun',R.areas,'','Semua dusun')+choose('category','Kategori',categories,'','Semua kategori')+choose('sort','Urutan',['Termurah','Termahal'],'','Terbaru'))+
       `<h3>Inspirasi produk</h3><small>Ilustrasi dari halaman desa. Harga dan penjual belum dikonfirmasi.</small>
       ${['Opak ketan','Batu bata','Kerajinan kayu'].map((x,i)=>`<article class="p-ph"><img src="${esc(images[i].src)}" alt=""><strong>${x}</strong></article>`).join('')}`;
@@ -575,6 +578,7 @@
     current=go;page=0;
     record=id?state.posts.find(x=>x.id===id):undefined;
     const views={
+      dokumen:['Pusat unduhan',()=>'<p>Pilih contoh isian. Gunakan untuk persiapan sebelum datang ke kantor desa. Dokumen resmi perlu diminta kepada petugas.</p>'+row(button('Unduh contoh permintaan informasi','template'),button('Unduh panduan layanan','guide'),button('Isi draf surat','new'),button('Siapkan aduan','complaint'),jump('Hubungi kantor','kontak'))],
       cms:['Sunting halaman',cms],village:['Profil dusun',village],
       find:['Cari di situs',()=>field('global','Cari layanan, profil atau kabar','','type="search" maxlength="100"')+'<p id="v-count" role="status"></p><div id="v-hits"></div>'],
       dashboard:['Dasbor petugas',dash],alerts:['Notifikasi',alerts],population:['Penduduk',population],cart:['Daftar belanja',listCart],
@@ -583,7 +587,7 @@
       home:['Pilih layanan',menu],login:['Masuk ke akun',()=>login(false)],register:['Buat akun warga',()=>login(true)],
       new:['Buat permohonan',requestForm],
       tickets:[staff()?'Antrean layanan':'Tiket saya',()=>enabled?row(button('Muat ulang','reload'),button('Buat permohonan','new',true))+
-        filterBox('Cari nomor tiket atau judul',choose('kind','Layanan',R.kinds,'','Semua layanan')+choose('status','Status',Object.keys(R.transitions),'','Semua status')):jump('Tanya petugas','tanya')],
+        filterBox('Cari nomor tiket atau judul',choose('kind','Layanan',R.kinds,'','Semua layanan')+choose('status','Status',Object.keys(R.transitions),'','Semua status')):'<p>Pelacakan tiket belum tersedia di situs ini. Siapkan nomor permohonan jika sudah ada, lalu tanyakan statusnya ke kantor desa.</p>'+jump('Tanya petugas','tanya')],
       map:['Peta desa',mapView],funds:['Transparansi anggaran',finance],report:['Laporan layanan',report],
       letter:['Surat latihan',()=>letter(state.tickets.find(x=>x.id===id))],
       verify:['Cek nomor',()=>'<form data-action="verify">'+field('number','Nomor lengkap dari QR','','required maxlength="80"')+row(submit('Periksa'))+'</form><p id="check-result" role="status"></p>'],
@@ -597,7 +601,8 @@
     if($('#p-filter'))listing();
     if(go==='find')searchAll('');
     if(go==='alerts')$('#v-bell').textContent='Notifikasi';
-    if(go==='new')hint();
+    if(go==='new'){window.baca45?.form(panel.querySelector('form'),state.me?.id,selected);hint();}
+    if(go==='find')window.baca45?.mic(panel.querySelector('[name=global]'));
     if(go==='edit')extraFields();
     translate();
     $('#nama-halaman').focus({preventScroll:true});
@@ -639,12 +644,14 @@
         if(n)cart.set(id,n);else cart.delete(id);
         show('cart');return;
       }
+      if(go==='petashop'){layer='UMKM';show('map');return;}
+      if(go==='guide')return downloadData('Panduan-Padaasih.txt',Array.from(document.querySelectorAll('#panduan details'),d=>d.querySelector('summary').textContent+'\n'+d.querySelector('p').textContent).join('\n\n'),'text/plain;charset=utf-8');
       if(go==='template'||go==='download')return download(go==='download'?$('#portal form'):null);
       if(go==='review'){
         const t=state.tickets.find(x=>x.id===id);
         await api('review',{id,version:t.version});await refresh();show('tickets');return;
       }
-      if(go==='theme'){dlg.classList.toggle('dark');return;}
+      if(go==='theme'){document.querySelector('#malam').click();return;}
       if(go==='print'){window.print();return;}
       if(go==='next'||go==='prev'){page+=go==='next'?1:-1;listing();dlg.scrollTop=0;return;}
       if(go==='convert'){
@@ -655,6 +662,7 @@
         extraFields();announce(Error('Tinjau dan hapus informasi pribadi sebelum publikasi.'));return;
       }
       let next=go;
+      if(['logout','switch'].includes(go))window.baca45?.clearAll();
       if(['logout','switch','reload','remove','access'].includes(go)){
         if(go==='remove'){
           if(!confirm('Hapus draf ini secara permanen?'))return;
@@ -735,12 +743,18 @@
         form.innerHTML='<p>Pindai dengan aplikasi authenticator atau masukkan kunci berikut dalam lima menit. Jangan bagikan kunci ini.</p>'+qr.createSvgTag(4,16)+'<p>'+esc(result.key)+'</p>'+otpInput()+row(submit('Aktifkan verifikasi'));
         return;
       }
+      if(path==='ticket')window.baca45?.clear();
       if(path==='otp-confirm'){await refresh();show('security');return;}
       flash=path==='rate'?'Terima kasih atas penilaian Anda.':path==='ticket'?'Tiket '+result.code+' tersimpan.':path==='change'?'Tanggapan tersimpan.':path==='post'?'Isi tersimpan.':'Berhasil masuk.';
       await refresh();show(next);
     });
   });
   document.querySelectorAll('[data-open],#ruang').forEach(x=>x.hidden=false);
+  if(!enabled){
+    for(const [action,label] of Object.entries({new:'Draf surat',complaint:'Draf aduan',tickets:'Tanya status'})){
+      $('.p-jalan [data-open='+action+']').lastChild.textContent=label;
+    }
+  }
   $('#p-mode').textContent=mode;
   refresh().catch(()=>{$('#p-mode').textContent='Server belum siap';});
 })();

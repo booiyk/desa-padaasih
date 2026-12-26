@@ -32,6 +32,7 @@
 </script>
 <link rel="stylesheet" href="css/portal-inter.css">
 <script src="js/awal.js"></script>
+<link rel="stylesheet" href="css/baca.css">
 </head>
 <body>
 <a class="lompat" href="#layanan">Langsung ke layanan</a>
@@ -104,6 +105,14 @@
 </ul>
 </section>
 
+<aside id="baca" aria-label="Pengaturan membaca" hidden>
+<div class="alat"><button id="lansia" aria-pressed="false">Mode lansia</button>
+<button id="kecil" aria-label="A− Perkecil huruf">A−</button><button id="besar" aria-label="A+ Perbesar huruf">A+</button>
+<button id="atur" aria-controls="opsi" aria-expanded="false">Atur bacaan</button></div>
+<div id="opsi" hidden>
+<div class="alat"><button id="malam">Tema gelap</button><button id="kontras">Kontras tinggi</button><button id="tenang">Kurangi gerakan</button><button id="reset">Atur ulang</button></div>
+<div class="alat"><select id="bagian" aria-label="Bagian untuk dibacakan"><option value="layanan">Layanan desa</option><option value="panduan">Panduan kantor</option><option value="kabar">Kabar terbaru</option><option value="profil">Profil desa</option><option value="kontak">Kontak</option></select><button id="suara">Bacakan</button><button id="diam">Berhenti</button></div>
+<p id="hasil-baca" role="status"></p></div></aside>
 <section id="ruang" aria-label="Ruang warga" hidden>
 <div class="p-papan">
 <div><p class="penanda" id="p-mode">Portal desa</p><h2>Ruang warga</h2>
@@ -114,7 +123,7 @@
 <button data-open="tickets"><svg class="ik" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>Lacak tiket</button>
 <button data-open="shops"><svg class="ik" aria-hidden="true"><use href="#i-storefront"/></svg>Cari usaha</button>
 </div></div>
-<div class="v-nav"><button data-open="find">Cari di situs</button><button data-open="population">Penduduk</button><button data-open="map">Peta desa</button><button data-open="alerts" id="v-bell">Notifikasi</button></div><button class="v-dusun" data-open="village"><span><small>Jelajah wilayah</small><strong>Tiga dusun Padaasih</strong></span><span>Hambawang · Pendeuy · Tenjolaut</span><span aria-hidden="true">→</span></button><div id="p-kabar"></div>
+<div class="v-nav"><button data-open="find">Cari di situs</button><button data-open="population">Penduduk</button><button data-open="map">Peta desa</button><button data-open="alerts" id="v-bell">Notifikasi</button></div><button class="v-dusun" data-open="village"><span><small>Jelajah wilayah</small><strong>Tiga dusun Padaasih</strong></span><span>Hambawang · Pendeuy · Tenjolaut</span><span aria-hidden="true">→</span></button><div class="alat"><button data-open="dokumen">Pusat unduhan</button><a href="#tanya">Tanya petugas</a></div><div id="p-kabar"></div>
 </section>
 
 <div class="gelombang">
@@ -251,7 +260,7 @@
 <div class="jawaban">
 <details><summary>Apa yang perlu saya bawa?</summary><p>Pilih <a href="#layanan-surat">surat desa</a> atau <a href="#layanan-ktp-kk-akta">KTP, KK, dan akta</a>. Konfirmasikan dokumen asli, salinan, biaya, dan lama proses dengan petugas.</p></details>
 <details><summary>Kapan kantor buka?</summary><p id="jam-panduan">Jam layanan belum terkonfirmasi. Tanyakan hari dan jam buka sebelum berangkat, terutama menjelang libur.</p><a href="#tanya" data-tanya="Halo, pada hari dan jam berapa kantor Desa Padaasih melayani warga minggu ini?">Siapkan pertanyaan tentang jam buka</a></details>
-<details><summary>Bisakah saya mengajukan surat di sini?</summary><p>Ruang warga menyediakan simulasi surat dan pelacakan tiket. Semua percobaan tetap di perangkat ini. Untuk mengajukan surat, hubungi <a href="#kontak">kantor desa</a>. Menyalin pesan belum mengirim permohonan. Jangan kirim NIK atau foto dokumen lewat media sosial.</p></details>
+<details><summary>Bisakah saya mengajukan surat di sini?</summary><p>Di Ruang warga Anda dapat menyiapkan dan mengunduh draf. Pengiriman dan pelacakan daring belum aktif. Semua percobaan tetap di perangkat ini. Untuk mengajukan surat, hubungi <a href="#kontak">kantor desa</a>. Menyalin pesan belum mengirim permohonan. Jangan kirim NIK atau foto dokumen lewat media sosial.</p></details>
 <details><summary>Di mana saya bisa melihat anggaran?</summary><p>Buka <a href="#layanan-anggaran">Anggaran desa</a> untuk informasi APBDes, laporan realisasi, dan tautan capaian kinerja.</p></details>
 <details><summary>Ke mana menyampaikan aduan?</summary><p>Buka <a href="#layanan-aduan">Sampaikan aduan</a> untuk menyiapkan pesan atau menuju LAPOR!. Simpan nomor laporan bila kanal yang Anda gunakan memberikannya.</p></details>
 </div>
@@ -311,6 +320,9 @@
 <script src="js/situs.js"></script>
 <script src="js/aturan.js"></script>
 <script src="js/qrcode.js"></script>
-<script src="js/portal.js"></script>
+<script src="js/portal45.js"></script>
+<nav id="pintas" aria-label="Akses cepat" hidden>
+<a href="#atas">Beranda</a><a href="#layanan">Layanan</a><button data-open="find">Cari</button><a href="#kontak">Kontak</a></nav>
+<script src="js/baca.js"></script>
 </body>
 </html>

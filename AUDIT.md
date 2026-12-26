@@ -1,3 +1,12 @@
+# Pemeriksaan V45
+
+26 Desember 2026 WIB. Uji pada Chromium dengan data contoh.
+
+- Halaman publik diuji pada 11 lebar antara 320 dan 1366 piksel, masing-masing dengan pengaturan 100%, 130% dan 160%. Tidak ditemukan luapan horizontal halaman atau tombol yang diperiksa.
+- Uji V45 mencakup penyimpanan preferensi, daftar, draf sementara, unduhan dan pencarian. Uji terpisah membuka peta usaha dan menggunakan simulasi untuk panggilan pengenal suara serta pembaca teks. Mikrofon dan suara fisik belum diuji.
+- Pemindaian axe pada 17 tampilan pratinjau dengan pengaturan awal tidak melaporkan pelanggaran. Perlu uji langsung dengan warga lansia, pembaca layar dan perangkat berbeda.
+- Audit distribusi publik meliputi 45 berkas. Sembilan uji API lulus. Belum ada aktivasi layanan produksi desa.
+
 # Hasil uji V35 lokal
 
 26 Desember 2026 WIB · Basis main bdab856. Gunakan data contoh.

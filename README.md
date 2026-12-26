@@ -1,4 +1,4 @@
-# Desa Padaasih · V35 lokal
+# Desa Padaasih · V45 lokal
 
 **[Buka situs Desa Padaasih](https://booiyk.github.io/desa-padaasih/)** · [Ruang warga](https://booiyk.github.io/desa-padaasih/#ruang) · [Hasil audit](AUDIT.md)
 
@@ -6,9 +6,18 @@ GitHub Pages menyediakan panduan publik. Untuk mencoba akun, tiket dan dasbor pe
 
 Konsep situs Desa Padaasih, Conggeang, Sumedang. Status konsep harus tetap terlihat sampai ada persetujuan desa. Versi ini menyediakan informasi dan membantu menyusun pesan. Pengajuan surat, pendaftaran usaha, dan aduan belum diproses di server desa.
 
+## V36–V45 · Membaca dan mengurus layanan
+
+- V36–37. Di bawah layanan utama, pilih Mode lansia untuk ukuran 130%, kontras tinggi dan gerakan terbatas. Tombol A− dan A+ mengatur ukuran antara 100% dan 160%. Atur bacaan membuka tema, pilihan gerakan dan tombol reset. Preferensi disimpan di browser jika penyimpanan diizinkan.
+- V38–39. Di HP, gunakan pintasan Beranda, Layanan, Cari dan Kontak. Pintasan disembunyikan saat dialog atau keyboard isian aktif dan pada layar pendek.
+- V40. Pilih layanan, jelaskan kebutuhan, lalu periksa isi draf. Menyimpan otomatis bersifat pilihan dan memakai sessionStorage per akun serta jenis alur awal. Hapus centang untuk menghapus draf tersebut. Hindari data pribadi dan perangkat bersama. Browser dapat memulihkan tab setelah ditutup.
+- V41–42. Pilih Atur bacaan lalu pilih bagian dan tekan Bacakan. Pencarian suara ada di Cari di situs jika didukung browser. Hasil bergantung pada izin, bahasa, jaringan dan perangkat. Pengenalan suara dapat menggunakan layanan penyedia browser.
+- V43–44. Lihat daftar di Kabar terbaru dan Buatan warga, buka Peta usaha dari direktori, atau gunakan Pusat unduhan untuk panduan dan contoh. Halaman publik hanya menyiapkan draf. Pengiriman, tiket, jam layanan, kontak darurat dan koordinat memerlukan layanan atau data desa yang terverifikasi.
+- V45. Setelah npm ci, buat pratinjau dengan `python3 server/preview.py`. Jalankan `npm test` dan `npm run test:ui` dengan Chromium tersedia. Uji V45 menggunakan berkas mandiri di dist.
+
 ## Perubahan V26–V35
 
-Tautan di atas membuka versi publik V35. Fitur akun dan tiket memerlukan server terpisah. Jalankan npm ci lalu ikuti petunjuk server lokal untuk mencoba V35. Gunakan data fiktif.
+Tautan di atas membuka versi publik V45. Fitur akun dan tiket memerlukan server terpisah. Jalankan npm ci lalu ikuti petunjuk server lokal untuk mencoba V35. Gunakan data fiktif.
 
 | Versi | Yang bisa dicoba |
 | --- | --- |
@@ -48,7 +57,7 @@ V27 mencakup pemeriksaan lokal. Jalankan npm run release lalu node server/audit.
 
 ## Server lokal dan akun
 
-Untuk pratinjau HP, buka Padaasih-V35.html di browser. Tombol Basa Sunda di Ruang warga mengganti navigasi dan sebagian label layanan. Pilih Semua menu lalu Coba sebagai admin untuk menguji unggahan. Simulasi tidak menyimpan akun dan tidak meminta kode autentikasi.
+Untuk pratinjau HP, buka Padaasih-V45.html di browser. Tombol Basa Sunda di Ruang warga mengganti navigasi dan sebagian label layanan. Pilih Semua menu lalu Coba sebagai admin untuk menguji unggahan. Simulasi tidak menyimpan akun dan tidak meminta kode autentikasi.
 
 ### Layanan pada server lokal
 
