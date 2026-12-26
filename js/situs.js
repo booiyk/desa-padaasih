@@ -503,7 +503,7 @@
       kurangi.addEventListener('change', gambar);
     };
     // Sebelum font siap, judul tetap tampil utuh sebagai teks biasa.
-    document.fonts.load('900 40px Elsie').then(() => coba(belah), () => {});
+    document.fonts.load('750 40px Inter').then(() => coba(belah), () => {});
   });
 
   /* Profil lengkap */

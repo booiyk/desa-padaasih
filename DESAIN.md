@@ -5,8 +5,8 @@ V3, 24 Desember 2026.
 - **Acuan:** pin https://pin.it/7IgyBmxQa (situs Canaux et Forêts en Gâtinais). Yang diikuti: susunan, warna, bentuk, dan gaya huruf. Logo, foto, dan teksnya tidak dipakai.
 - **Untuk siapa:** warga yang mengurus layanan, lalu pengunjung Tenjolaut.
 - **Tindakan utama:** pilih "Saya warga" atau "Saya tamu", lalu ketuk ikon layanan. Jawabannya terbuka tepat di bawah ikon itu.
-- **Warna:** biru tua `#324A85`, hijau `#4F9478`, kuning `#F8AE33`, kabut `#EDF3F1`, putih. Semua di `:root` pada `css/gaya.css`.
-- **Huruf:** Elsie Black untuk judul, Poppins untuk teks.
+- **Warna:** biru tua `#324A85`, hijau `#4F9478`, kuning `#F8AE33`, kabut `#EDF3F1`, putih. Semua di `:root` pada `css/gaya-inter.css`.
+- **Huruf:** Inter variabel untuk judul dan teks. Ukuran dasar 18 piksel dengan jarak antarbaris 1,65.
 - **Gerak:** menyesuaikan ritme menu, galeri dan penghitung dari [Sumedang Walkers](https://github.com/booiyk/sumedang-walkers) dengan tema sawah. Gerakan memakai CSS, Web Animations, dan guliran bawaan. Kurangi gerakan menghentikan parallax, animasi angka, dan transisi tambahan.
 - **Layanan:** tujuh panel informasi punya tautan sendiri. Saat pengunjung mengikuti saran, tombol kembali dapat membawa mereka ke bagian sebelumnya. Galeri kembali ke perhentian yang terakhir dilihat.
 - **Peta:** jalan, bangunan, sungai, dan kontur asli dari OpenStreetMap/Overture dan Terrain Tiles. Batas desa tidak digambar karena datanya tidak tersedia. Letak kelima perhentian masih perkiraan. Bidikannya tetap: jalur 1 sampai 5 selalu terlihat utuh, dan peta kecil Jawa Barat berdiri di samping judul, tidak menindih peta. Di bawah 1100 px hanya nama perhentian yang aktif yang tampil.
