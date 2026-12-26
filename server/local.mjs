@@ -70,6 +70,11 @@ export async function start({dir, password, external=false, port=0}={}) {
         res.write(': ready\n\n');
         streams.set(res,{token,signature});res.once('close',()=>streams.delete(res));return;
       }
+      const evidence=/^bukti\/([a-f0-9-]{36})$/.exec(route);
+      if(evidence&&req.method==='GET'){
+        const data=await portal(db,uid,'bukti',{id:evidence[1]});
+        return res.writeHead(200,{'content-type':'image/webp','Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'}).end(Buffer.from(data.split(',')[1],'base64'));
+      }
       const image=/^photo\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/([1-9][0-9]{0,8})$/.exec(route);
       if(image&&req.method==='GET'){
         const data=await portal(db,uid,'photo',{id:image[1],version:Number(image[2])});
@@ -84,7 +89,7 @@ export async function start({dir, password, external=false, port=0}={}) {
       const auth = ['login','register'].includes(route);
       budget += (auth||route.startsWith("otp-")) ? 10 : 1;
       if (budget>180 || (auth && processing)) throw new Problem(429,'Tunggu sebentar lalu ulangi.');
-      const p = await body(req,uid&&route==='post'?780000:16384);
+      const p = await body(req,uid&&['post','ticket'].includes(route)?780000:16384);
       if(route==='otp-start'&&uid){
         const {me}=await portal(db,uid,'state');
         if(me.secured||await authenticate(db,{username:me.username,password:p.password},false)!==uid)throw new Problem(403,'Periksa akun.');
@@ -120,6 +125,7 @@ export async function start({dir, password, external=false, port=0}={}) {
     } catch(e) {
       if (e instanceof globalThis.PadaasihRules.Invalid) return send(400,{error:e.message});
       if (e instanceof Problem) return send(e.status,{error:e.message});
+      if(e.code==='23505'&&e.constraint==='loket_active_owner')return send(409,{error:'Anda masih punya antrean aktif.'});
       if(e.code==='23505')return send(409,{error:'Rekap dusun pada tanggal ini sudah terbit. Sunting entri yang ada.'});
       if (e.code==='ENOENT') return send(404,{error:'Tidak ditemukan.'});
       console.error('Kegagalan internal', e.code || e.name);
@@ -142,6 +148,13 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
   }
   const app = await start({dir,password:process.env.ADMIN_PASSWORD,port:4173,external:hosted?"hosted":!!process.env.PA_PG_PORT});
   delete process.env.ADMIN_PASSWORD;
+  let timer,job;
+  if(!hosted&&process.env.PA_DAILY_BACKUP==='1'&&!process.env.PA_PG_PORT){
+    const {daily}=await import('./backup.mjs');
+    const tick=()=>job??=daily(dir,app.db).catch(()=>console.error('Cadangan harian gagal. Periksa kunci dan ruang disk.')).finally(()=>{job=null});
+    await tick();
+    timer=setInterval(tick,3600000);
+  }
   console.log('Portal lokal',app.url);
-  for (const event of ['SIGINT','SIGTERM']) process.once(event,async()=>{await app.stop(); process.exit(0);});
+  for (const event of ['SIGINT','SIGTERM']) process.once(event,async()=>{clearInterval(timer);await job;await app.stop(); process.exit(0);});
 }

@@ -10,6 +10,10 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||!url.href.startsWith(self.registration.scope))return;
   const path=url.href.slice(self.registration.scope.length).split('?')[0]||'index.html';
   if(!files.includes(path))return;
+  if(path.startsWith('foto/')||path.startsWith('font/')){
+    e.respondWith(caches.open(version).then(async cache=>(await cache.match(path))||fetch(e.request)));
+    return;
+  }
   e.respondWith(fetch(e.request).catch(async()=>{
     const r=await (await caches.open(version)).match(path);
     if(path!=='index.html')return r;

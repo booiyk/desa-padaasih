@@ -1,10 +1,20 @@
-# Desa Padaasih · V45 lokal
+# Desa Padaasih · V60
 
 **[Buka situs Desa Padaasih](https://booiyk.github.io/desa-padaasih/)** · [Ruang warga](https://booiyk.github.io/desa-padaasih/#ruang) · [Hasil audit](AUDIT.md)
 
 GitHub Pages menyediakan panduan publik. Untuk mencoba akun, tiket dan dasbor petugas, gunakan server lokal sesuai petunjuk di bawah.
 
 Konsep situs Desa Padaasih, Conggeang, Sumedang. Status konsep harus tetap terlihat sampai ada persetujuan desa. Versi ini menyediakan informasi dan membantu menyusun pesan. Pengajuan surat, pendaftaran usaha, dan aduan belum diproses di server desa.
+
+## V46–V60
+
+- V46–50. Pintasan HP berikon, tema gelap dengan palet khusus, empat layanan pilihan untuk lansia, kecepatan suara dan perluasan bahasa Sunda pada panduan serta formulir. Pilihan bahasa disimpan di browser. Foto dan font memakai cache versi aktif.
+- V51–54. Dasbor petugas merangkum layanan aktif. Riwayat surat latihan dapat diunduh. Foto aduan JPEG, PNG atau WebP hingga 6 MB diperkecil di browser dan diproses ulang di server lokal. Hanya pengaju dan petugas yang berhak bisa membuka foto. Gunakan data contoh. Antrean loket berupa nomor urut latihan yang terus meningkat. Satu nomor aktif per akun, termasuk tiket yang perlu diperbaiki. Untuk mengambil nomor, masuk lalu buka Semua menu → Loket kunjungan dan kirim permohonan latihan.
+- V55. Pada server lokal, pengguna dapat mengizinkan notifikasi browser dari menu Notifikasi. Tab harus tetap terbuka di latar. Pemberitahuan bersifat umum dan bergantung pada dukungan perangkat. Belum ada pengiriman WhatsApp atau SMS.
+- V56–58. Perbandingan persentase realisasi dengan pagu, filter dusun di peta, serta unduhan daftar belanja dengan kontak dan subtotal per produk. Isi bergantung pada data yang diterbitkan. Tidak ada transaksi, batas RT/RW resmi atau angka anggaran buatan.
+- V59–60. Untuk basis data lama, cadangkan terlebih dahulu. Server lokal menerapkan migrasi loket saat dibuka. Basis data terkelola memerlukan migrasi manual. Cadangan terjadwal hanya untuk PGlite dengan opsi di bawah. Jalankan `node tests/load60.mjs` untuk memeriksa respons pengunjung pada server sementara.
+
+GitHub Pages menampilkan panduan statis. Untuk mencoba alur akun dan otorisasi jalankan server lokal. Berkas HTML mandiri menyimulasikan peran tanpa jaminan kerahasiaan.
 
 ## V36–V45 · Membaca dan mengurus layanan
 
@@ -17,7 +27,7 @@ Konsep situs Desa Padaasih, Conggeang, Sumedang. Status konsep harus tetap terli
 
 ## Perubahan V26–V35
 
-Tautan di atas membuka versi publik V45. Fitur akun dan tiket memerlukan server terpisah. Jalankan npm ci lalu ikuti petunjuk server lokal untuk mencoba V35. Gunakan data fiktif.
+Tautan di atas membuka versi publik V60. Fitur akun dan tiket memerlukan server terpisah. Jalankan npm ci lalu ikuti petunjuk server lokal untuk mencoba V35. Gunakan data fiktif.
 
 | Versi | Yang bisa dicoba |
 | --- | --- |
@@ -51,13 +61,13 @@ Klik **Ruang warga → Semua menu**. Untuk tur tanpa akun buka berkas HTML mandi
 
 ### Persiapan V26 dan audit V27
 
-V26 diuji pada PGlite dan PostgreSQL lokal. Aktifkan pencadangan otomatis saat memulai server dengan PA_DAILY_BACKUP=1 dan PA_BACKUP_KEY minimal 16 karakter. Berlaku untuk PGlite yang sudah diinisialisasi. Satu berkas per tanggal WIB tersimpan di snapshots dalam direktori basis data aktif. Tidak ada tugas latar ketika server tidak dimulai ulang. Salin cadangan ke penyimpanan terpisah dan uji pemulihan. Simpan kunci di luar proyek.
+V26 diuji pada PGlite dan PostgreSQL lokal. Aktifkan pencadangan otomatis saat memulai server dengan PA_DAILY_BACKUP=1 dan PA_BACKUP_KEY minimal 16 karakter. Berlaku untuk PGlite yang sudah diinisialisasi. Satu berkas per tanggal WIB tersimpan di snapshots dalam direktori basis data aktif. Sejak V60, saat server berjalan, ia memeriksa kebutuhan cadangan setiap jam. Salin cadangan ke penyimpanan terpisah dan uji pemulihan. Simpan kunci di luar proyek.
 
 V27 mencakup pemeriksaan lokal. Jalankan npm run release lalu node server/audit.mjs diikuti jalur direktori yang dicetak. Skrip memeriksa daftar berkas publik, checksum, sitemap, canonical, metadata, ikon dan lingkup cache. Rincian hasil serta batas pengujian tercatat di AUDIT.md.
 
 ## Server lokal dan akun
 
-Untuk pratinjau HP, buka Padaasih-V45.html di browser. Tombol Basa Sunda di Ruang warga mengganti navigasi dan sebagian label layanan. Pilih Semua menu lalu Coba sebagai admin untuk menguji unggahan. Simulasi tidak menyimpan akun dan tidak meminta kode autentikasi.
+Untuk pratinjau HP, buka Padaasih-V60.html di browser. Tombol Basa Sunda di Ruang warga mengganti navigasi dan sebagian label layanan. Pilih Semua menu lalu Coba sebagai admin untuk menguji unggahan. Simulasi tidak menyimpan akun dan tidak meminta kode autentikasi.
 
 ### Layanan pada server lokal
 

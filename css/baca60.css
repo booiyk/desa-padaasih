@@ -44,15 +44,6 @@
 .kontras{--biru:#081f47;--hijau-tua:#053327;--redup:#203652}
 .kontras :is(button,summary,.pil){outline:2px solid currentColor;outline-offset:-2px}
 .kontras :focus-visible{outline:4px solid #df6b00!important;outline-offset:2px}
-@media screen{
-.malam body{background:#101416}
-.malam body>main,.malam body>header,.malam body>footer,.malam body>aside,.malam body>dialog,.malam #pintas{filter:invert(1) hue-rotate(180deg)}
-.malam main{background:white}
-.malam :is(main,header,footer,dialog) img,.malam .surat svg,.malam #portal form svg{filter:invert(1) hue-rotate(180deg)}
-.malam #atas{filter:invert(1) hue-rotate(180deg)}
-.malam #atas img{filter:none}
-.malam #kepala.di-foto{filter:none}
-}
 @media(max-width:700px){
  main #atas{min-height:330px;height:clamp(330px,49svh,420px)}
  .baris{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -84,4 +75,59 @@
  .besar #pintas :is(a,button){font-size:16px}
  #pintas :is(a,button):focus-visible{outline-offset:-3px}
  .besar #kepala .nama small{font-size:14px}
+}
+#mudah{display:none}
+.lansia #mudah{display:block;border-top:1px solid #87a69b;margin-top:18px;padding-block:14px}
+#mudah h2{text-align:center;font:750 1.18rem/1.3 var(--teks);margin-bottom:14px}
+#mudah .alat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+#mudah .alat>*{min-height:64px;display:grid;text-align:center;align-items:center}
+#baca .alat label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#baca .alat select{width:auto;min-width:0}
+#baca{border:1px solid #c8dfd4}
+.p-papan{background:linear-gradient(120deg,#123f38,#226047)}
+#pintas :is(a,button){gap:3px;align-content:center}
+#pintas .ik{width:21px;height:21px}
+#portal .p-grid button{box-shadow:0 3px 10px #102f2710}
+#portal .p-grid button:focus-visible{outline-offset:2px}
+#portal #lampiran{padding:12px;background:#edf4f0;color:#173c32;border-radius:14px}
+#portal #lampiran input{white-space:normal;overflow-wrap:anywhere}
+#portal .pa-photo{max-height:55vh;object-fit:contain}
+#portal .p-row>*{max-width:100%;overflow-wrap:anywhere}
+#portal details summary{cursor:pointer;min-height:44px}
+@media screen{
+.malam{color-scheme:dark;--biru:#e4efff;--putih:#102321;--redup:#c1cedb;--kabut:#193431;--hijau:#88d6b0;--hijau-tua:#abecd2;--kuning:#ffda8f}
+.malam body,.malam main,.malam #panduan,.malam #portal,.malam #pintas,.malam #kepala:not(.di-foto),.malam #kepala.buka-menu #menu{background:#102321;color:#e4efff}
+.malam #kepala.di-foto:not(.buka-menu),.malam #atas,.malam #perhentian h3,.malam .tempat,.malam .p-papan,.malam .cap,.malam .sampul .label{color:#fff}
+.malam #kontak,.malam .konsep,.malam .sampul .label,.malam .pos.ajak,.malam .suara{background:#15354a;color:white}
+.malam #kontak :is(h2,a,small,p,dt,dd),.malam #atas .sumber{color:#f1f6ff}
+.malam :is(.tab,#saran,.jawaban details,.pos,.bulan,.p-atas,#baca,.p-grid button,.info,.pesan,.urus,.v-dusun,.p-jalan button,.rel figcaption),.malam #portal :is(article,details,.p-grid button,.p-atas){background:#193431;color:#f1fbff;border-color:#50716a}
+.malam #portal :is(input,textarea,select),.malam :is(.alat button,.alat a,.alat select,.pil,.v-nav button,.tab button,#cari,textarea,select),.malam #portal .p-btn,.malam #pratinjau summary{background:#244641;color:#e4fbf2;border-color:#86b9ad}
+.malam #portal :is(small,time),.malam #rel-kabar small,.malam #portal .p-grid .ik,.malam #portal label,.malam #saran a{color:#c9dbf0}
+.malam #portal :is(.p-lokal,.v-metric,.p-flash,#lampiran,.surat,.v-geo,.district-banner),.malam #portal :is(.surat,.v-metric,#lampiran) :is(small,label,time),.malam .catatan,.malam .titik span{color:#132d35}
+.malam #portal .district-banner,.malam #portal .district-banner small{color:white}
+.malam #portal .p-main,.malam .tab button[aria-pressed=true],.malam .alat button[aria-pressed=true],.malam .p-jalan button:first-child,.malam #kabar .saring button[aria-pressed=true],.malam .aksi .salin,.malam .aksi .kirim{background:#ffda8f;color:#122c29}
+.malam #portal .p-btn:hover,.malam #portal .p-grid button:hover,.malam #pintas button:hover{background:#386358;color:white}
+.malam #portal .p-grid button[data-go=dashboard],.malam #portal .v-geo button{background:#1d5b49;color:white}
+.malam #cari::placeholder,.malam textarea::placeholder{color:#cddfda}
+.malam .p-atas button:last-child{color:white}
+.malam #portal #p-error:not(:empty){color:#7c2112}
+.malam #portal .surat{background:white}
+.malam #portal .surat *{color:#162643}
+.malam .baris :is(summary,a):hover,.malam .baris [open]>summary{color:#c8ffe1;background:#254b43}
+.malam.kontras{--biru:#fff;--hijau-tua:#d4ffed}
+}
+@media screen{
+ .malam #portal .p-lencana,.malam .catatan,.malam .titik span{background:#244b44;color:#effff7}
+ .malam #portal .district-banner,.malam #portal .district-banner :is(h3,p,small){background-color:#143e35;color:#fff}
+ .malam #portal #guide-letter,.malam #portal #v-groups details{background:#15332f;color:#e2f6ee}
+ .malam #portal :is(.p-grid button,.p-atas button):focus-visible{outline:3px solid #ffda8f}
+}
+@media screen{
+ .malam #kabar .saring .pil:not([aria-pressed=true]),.malam .panah button:enabled,.malam .panah button:hover:enabled{background:#264e49;color:#f8fffc;border-color:#9aada8}
+ .malam .atas-kaki .ik{fill:#0c3027}
+ .malam #baca .alat button[aria-pressed=true],.malam #layanan .tab button[aria-pressed=true],.malam #ruang .p-jalan button:first-child,.malam #kabar .saring .pil[aria-pressed=true]{background:#ffda8f;color:#102321}
+ .malam .panah button:disabled{color:#98b4b0}
+ .malam .panah button:enabled:hover{background:#34675e}
+ .malam #pintas button{border:0}
+ .malam #portal :is(.p-grid button,.p-atas button,.p-btn):disabled{color:#b9d9cd}
 }

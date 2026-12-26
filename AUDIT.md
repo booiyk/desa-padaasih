@@ -1,3 +1,11 @@
+# Pemeriksaan V60
+
+- Sepuluh uji API lulus, termasuk penolakan foto untuk layanan selain aduan, pembatasan antrean aktif, akses pemilik, petugas, tamu dan akun warga lain, serta pemulihan cadangan saat PGlite berjalan.
+- Regresi Chromium mencakup enam lebar untuk pencarian dan navigasi, dua sesi tiket, antrean kunjungan, foto, filter wilayah, preferensi suara, mode lansia, unduhan dan panduan offline. Pemeriksaan halaman publik mendeteksi tidak ada luapan pada kontrol yang diuji di 11 lebar layar dengan skala 100%, 130% dan 160%.
+- Pemindaian axe pada 17 tampilan pratinjau per tema tidak melaporkan pelanggaran pada pemeriksaan akhir. Tetap perlu uji TalkBack, mikrofon, izin notifikasi dan peninjauan bahasa Sunda bersama warga.
+- 100 permintaan daftar oleh 10 klien lokal tidak menerima data akun, tiket, audit atau editorial privat. Uji ini tidak mengukur kapasitas layanan produksi. Audit paket publik memeriksa 45 berkas.
+- Data operasional resmi, batas administrasi, konfigurasi server produksi dan integrasi pesan eksternal belum diverifikasi. Tidak ada perubahan pada database toko.
+
 # Pemeriksaan V45
 
 26 Desember 2026 WIB. Uji pada Chromium dengan data contoh.

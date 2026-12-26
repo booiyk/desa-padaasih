@@ -108,6 +108,10 @@ test('Portal lokal dan pemulihan',async t=>{
     await assert.rejects(maintain(db,'retention','0','--hapus'));
     await maintain(db,'reset','warga_a',null,password+'baru');
     await a('login',{username:'warga_a',password:password+'baru'});
+    process.env.PA_BACKUP_KEY=password;
+    await daily(dir,db);
+    const [saved]=(await (await import("node:fs/promises")).readdir(dir+"/snapshots"));
+    assert.equal(Number(await restore(folder+"/online",dir+"/snapshots/"+saved)),4);
     await stop();running=false;
     process.env.PA_BACKUP_KEY=password;
     await daily(dir);await daily(dir);

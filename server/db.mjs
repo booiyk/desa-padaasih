@@ -24,7 +24,7 @@ export async function openDB(dir, password, snapshot, external=false) {
     try{
       const {rows}=await db.query("select exists(select 1 from padaasih.accounts where access='admin') as ready,to_regclass('padaasih.public_copy') as cms");
       if(!rows[0].ready||!rows[0].cms)throw Error('Skema atau admin belum tersedia.');
-      await scoped(db,null,rows=>rows('select id from padaasih.tickets limit 1'));
+      await scoped(db,null,rows=>rows('select id,loket,bukti from padaasih.tickets limit 1'));
       return {db,close:()=>db.close()};
     }catch(e){await db.close();throw e;}
   }
@@ -59,6 +59,10 @@ export async function openDB(dir, password, snapshot, external=false) {
     }
     if(!(await db.query("select to_regclass('padaasih.editorial') as name")).rows[0].name){
       const sql=await readFile(new URL('../supabase/migrations/20261226053927_portal_editorial.sql',import.meta.url),'utf8');
+      await db.transaction(tx=>tx.exec(sql));
+    }
+    if(!(await db.query("select to_regclass('padaasih.loket_seq') as name")).rows[0].name){
+      const sql=await readFile(new URL('../supabase/migrations/20261226070000_loket.sql',import.meta.url),'utf8');
       await db.transaction(tx=>tx.exec(sql));
     }
     await db.query("select id from padaasih.accounts where access='admin'");
@@ -113,7 +117,7 @@ export async function portal(db, uid, route, p) {
       return {me,posts,
         copy:await rows('select slot,content from padaasih.public_copy'),
         editorial:admin?await rows('select * from padaasih.editorial'):[],
-        tickets:me ? await rows('select * from padaasih.tickets order by created desc') : [],
+        tickets:me ? await rows("select id,code,owner,kind,title,body,area,created,status,history,version,reviewed_at,rating,letter_type,loket,bukti<>'' as has_bukti from padaasih.tickets order by created desc") : [],
         accounts:admin ? await rows('select id,username,access from padaasih.accounts order by username') : [],
         audit:admin ? await rows('select a.at,a.action,a.target,u.username from padaasih.audit a join padaasih.accounts u on u.id=a.actor order by a.at desc limit 100') : []};
     }
@@ -134,9 +138,21 @@ export async function portal(db, uid, route, p) {
       await log('Konten '+action,slot);
       return {};
     }
+    if(route==='bukti'){
+      const [t]=await rows('select bukti from padaasih.tickets where id=$1',[p.id]);
+      if(!t?.bukti)throw new Problem(404,'Lampiran tidak tersedia.');
+      return t.bukti;
+    }
     if (route === 'ticket') {
       const t = R.ticket(p);
-      const [row] = await rows('insert into padaasih.tickets(kind,title,body,area,letter_type) values ($1,$2,$3,$4,$5) returning code',[t.kind,t.title,t.body,t.area,t.letter_type]);
+      R.check(!p.bukti||t.kind==='Aduan','Foto hanya untuk aduan.');
+      const bukti=await normalize(p.bukti);
+      const visit=p.visit===true;
+      if(visit){
+        const active=await rows("select id from padaasih.tickets where owner=padaasih.actor() and loket is not null and status not in ('Selesai','Ditolak')");
+        R.check(!active.length,'Anda masih punya antrean aktif.');
+      }
+      const [row]=await rows("insert into padaasih.tickets(kind,title,body,area,letter_type,bukti,loket) values ($1,$2,$3,$4,$5,$6,case when $7 then nextval('padaasih.loket_seq') end) returning code,loket",[t.kind,t.title,t.body,t.area,t.letter_type,bukti,visit]);
       await log('Permohonan baru',row.code);
       return row;
     }

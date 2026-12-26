@@ -1,13 +1,15 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id), root=document.documentElement;
-const defaults={size:100,lansia:false,malam:false,kontras:false,tenang:false};
+const defaults={rate:0.88,size:100,lansia:false,malam:false,kontras:false,tenang:false};
 let prefs={...defaults};
 try{const saved=JSON.parse(localStorage.getItem('baca45'));if(saved){
   for(const k of Object.keys(defaults))if(typeof saved[k]===typeof defaults[k])prefs[k]=saved[k];
 }}catch{}
 function apply(){
   prefs.size=Math.min(160,Math.max(100,prefs.size));
+  if(![.7,.88,1,1.2].includes(prefs.rate))prefs.rate=.88;
+  $("laju").value=String(prefs.rate);
   root.style.fontSize=prefs.size+'%';
   root.classList.toggle('besar',prefs.size>100);
   for(const k of ['lansia','malam','kontras','tenang']){
@@ -15,6 +17,7 @@ function apply(){
   }
   $('kecil').disabled=prefs.size<=100;$('besar').disabled=prefs.size>=160;
   $('atur').textContent='Atur bacaan · '+prefs.size+'%';
+  document.querySelector('meta[name=theme-color]').content=prefs.malam?'#102321':'#324A85';
   try{localStorage.setItem('baca45',JSON.stringify(prefs))}catch{}
 }
 $('baca').hidden=false;$('pintas').hidden=false;
@@ -29,6 +32,7 @@ for(const k of ['malam','kontras','tenang','lansia','besar','kecil','reset'])$(k
   apply();
 };
 apply();
+$("laju").onchange=()=>{prefs.rate=Number($("laju").value);apply()};
 for(const id of ['produk','kabar']){
   const section=$(id),rail=$('rel-'+id),old=rail.getAttribute('aria-label'),b=document.createElement('button');
   b.className='pil daftar45';b.textContent='Lihat daftar';b.setAttribute('aria-pressed','false');
@@ -54,7 +58,7 @@ $('suara').onclick=()=>{
   function next(){
     if(seq!==generation)return;
     if(!queue.length)return status('Selesai membaca.');
-    const u=new SpeechSynthesisUtterance(queue.shift());u.lang='id-ID';u.rate=.88;
+    const u=new SpeechSynthesisUtterance(queue.shift());u.lang='id-ID';u.rate=prefs.rate;
     u.onend=next;u.onerror=()=>{if(seq===generation)status('Suara tidak tersedia. Periksa suara bahasa Indonesia di perangkat.')};
     speechSynthesis.speak(u);
   }
@@ -68,9 +72,10 @@ function form(f,user,kind){
   const review=$('pratinjau'),label=document.createElement('label');
   label.innerHTML='<input type="checkbox"> Simpan otomatis di tab ini. Hindari perangkat bersama.';
   const box=label.firstChild,msg=document.createElement('small');msg.setAttribute('role','status');
-  review.after(label,msg);
+  box.id='autosave';review.after(label,msg);
   function update(){
     const data=Object.fromEntries(new FormData(f));
+    delete data.attachment;delete data.visit;
     review.querySelector('p').textContent=[data.kind,data.area,data.kind==='Surat'?data.letter_type:'',data.title,data.body].filter(Boolean).join('\n');
     if(box.checked)try{sessionStorage.setItem(key,JSON.stringify(data));msg.textContent='Draf tersimpan di tab ini.'}
     catch{msg.textContent='Penyimpanan gagal. Unduh draf sebelum keluar.'}

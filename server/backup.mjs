@@ -22,7 +22,7 @@ export async function backup(dir,file) {
     await writeFile(file,protect(Buffer.from(await blob.arrayBuffer())),{mode:0o600,flag:'wx'});
   } finally {await close();}
 }
-export async function daily(dir){
+export async function daily(dir,live){
   if(!await stat(dir+'/pg/PG_VERSION').catch(e=>{if(e.code!=='ENOENT')throw e;}))return;
   const day=new Date(Date.now()+25200000).toISOString().slice(0,10);
   const folder=dir+'/snapshots';
@@ -30,7 +30,10 @@ export async function daily(dir){
   const file=folder+'/'+day+'.backup';
   if(await stat(file).catch(e=>{if(e.code!=='ENOENT')throw e;}))return;
   const temp=file+'.'+randomBytes(6).toString('hex')+'.tmp';
-  await backup(dir,temp);
+  if(live){
+    const blob=await live.dumpDataDir('gzip');
+    await writeFile(temp,protect(Buffer.from(await blob.arrayBuffer())),{mode:0o600,flag:'wx'});
+  }else await backup(dir,temp);
   const {rename}=await import('node:fs/promises');
   await rename(temp,file);
 }

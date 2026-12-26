@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  try{
  const p=await b.newPage({reducedMotion:'reduce'}),errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5000);
- await p.goto(pathToFileURL(process.env.DEMO_FILE||'dist/Padaasih-V45.html').href);
+ await p.goto(pathToFileURL(process.env.DEMO_FILE||'dist/Padaasih-V60.html').href);
  const click=s=>p.locator(s).first().click(),close=()=>click('#portal [data-close]');
  await click('#lansia');await click('#atur');await click('#malam');await p.reload();
  assert.equal(await p.locator('#lansia').getAttribute('aria-pressed'),'true');
@@ -22,11 +22,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await click('#ruang [data-open=complaint]');
  await p.fill('#portal [name=title]','Contoh uji');
  await p.fill('#portal [name=body]','Uraian jalan desa');
- await p.check('#portal input[type=checkbox]');await close();
+ await p.check('#autosave');await close();
  await click('#ruang [data-open=complaint]');
  await p.waitForSelector('#pratinjau');assert.equal(await p.inputValue('#portal [name=title]'),'Contoh uji');
  await click('#pratinjau summary');assert.match(await p.innerText('#pratinjau'),/Uraian jalan/);
- await p.uncheck('#portal input[type=checkbox]');await close();
+ await p.uncheck('#autosave');await close();
  await click('#ruang [data-open=complaint]');assert.equal(await p.inputValue('#portal [name=title]'),'');await close();
  await click('[data-open=dokumen]');const dl=p.waitForEvent('download');await click('[data-go=guide]');assert.equal((await dl).suggestedFilename(),'Panduan-Padaasih.txt');await close();
  await click('#ruang [data-open=find]');await p.fill('[name=global]','agenda');await close();
