@@ -1,6 +1,6 @@
 import {verify} from './factor.mjs';
 import {normalize} from './photo.mjs';
-import {connectLocal} from './postgres.mjs';
+import {connectLocal,connectHosted} from './postgres.mjs';
 import { PGlite } from '@electric-sql/pglite';
 import { readFile, mkdir, rm } from 'node:fs/promises';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
@@ -19,6 +19,15 @@ export async function hash(password, salt = secret()) {
   return salt + '.' + key.toString('hex');
 }
 export async function openDB(dir, password, snapshot, external=false) {
+  if(external==='hosted'){
+    const db=connectHosted();
+    try{
+      const {rows}=await db.query("select exists(select 1 from padaasih.accounts where access='admin') as ready,to_regclass('padaasih.public_copy') as cms");
+      if(!rows[0].ready||!rows[0].cms)throw Error('Skema atau admin belum tersedia.');
+      await scoped(db,null,rows=>rows('select id from padaasih.tickets limit 1'));
+      return {db,close:()=>db.close()};
+    }catch(e){await db.close();throw e;}
+  }
   if (dir) {
     await mkdir(dir, {recursive:true,mode:0o700});
     await mkdir(dir + '/lock').catch(() => { throw Error('Folder data terkunci. Hentikan proses lain sebelum membuka database.'); });
@@ -46,6 +55,10 @@ export async function openDB(dir, password, snapshot, external=false) {
     }
     if(!(await db.query("select 1 from information_schema.columns where table_schema='padaasih' and table_name='posts' and column_name='details'")).rows.length){
       const sql=await readFile(new URL('../supabase/migrations/20261226052621_statistik_layanan.sql',import.meta.url),'utf8');
+      await db.transaction(tx=>tx.exec(sql));
+    }
+    if(!(await db.query("select to_regclass('padaasih.editorial') as name")).rows[0].name){
+      const sql=await readFile(new URL('../supabase/migrations/20261226053927_portal_editorial.sql',import.meta.url),'utf8');
       await db.transaction(tx=>tx.exec(sql));
     }
     await db.query("select id from padaasih.accounts where access='admin'");
@@ -84,7 +97,8 @@ export async function portal(db, uid, route, p) {
     if (route === 'updates') {
       const [result]=await rows('select count(*) as total,coalesce(sum(version),0) as versions from padaasih.tickets');
       const [news]=await rows('select count(*) as posts,max(updated) as latest from padaasih.posts');
-      return {uid:me?.id,role:me?.access,...result,...news};
+      const [copy]=await rows('select count(*) as copies,max(updated) as changed from padaasih.public_copy');
+      return {uid:me?.id,role:me?.access,...result,...news,...copy};
     }
     if(route==='photo'){
       const [photo]=await rows('select photo from padaasih.posts where id=$1 and version=$2',[p.id,p.version]);
@@ -97,15 +111,32 @@ export async function portal(db, uid, route, p) {
         'select *,day::text as day_text from padaasih.posts order by updated desc');
       for (const post of posts) {post.day = post.day_text; delete post.day_text;}
       return {me,posts,
+        copy:await rows('select slot,content from padaasih.public_copy'),
+        editorial:admin?await rows('select * from padaasih.editorial'):[],
         tickets:me ? await rows('select * from padaasih.tickets order by created desc') : [],
         accounts:admin ? await rows('select id,username,access from padaasih.accounts order by username') : [],
         audit:admin ? await rows('select a.at,a.action,a.target,u.username from padaasih.audit a join padaasih.accounts u on u.id=a.actor order by a.at desc limit 100') : []};
     }
     if (!me) throw new Problem(401,'Masuk kembali untuk melanjutkan.');
     if (p.id !== undefined) R.check(typeof p.id === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(p.id));
+    if(route==='editorial'&&admin){
+      const {slot,draft,action,version}=R.copy(p);
+      const [saved]=version===0?
+        await rows('insert into padaasih.editorial(slot,draft) values ($1,$2) on conflict do nothing returning version',[slot,draft]):
+        await rows('update padaasih.editorial set draft=$2,version=version+1,updated=now() where slot=$1 and version=$3 returning version',[slot,draft,version]);
+      if(!saved)stale();
+      if(action!=='draft'){
+        const live=action==='publish'?draft:'';
+        await rows('update padaasih.editorial set live=$2 where slot=$1',[slot,live]);
+        if(live)await rows('insert into padaasih.public_copy(slot,content) values($1,$2) on conflict(slot) do update set content=excluded.content,updated=now()',[slot,live]);
+        else await rows('delete from padaasih.public_copy where slot=$1',[slot]);
+      }
+      await log('Konten '+action,slot);
+      return {};
+    }
     if (route === 'ticket') {
       const t = R.ticket(p);
-      const [row] = await rows('insert into padaasih.tickets(kind,title,body,area) values ($1,$2,$3,$4) returning code',[t.kind,t.title,t.body,t.area]);
+      const [row] = await rows('insert into padaasih.tickets(kind,title,body,area,letter_type) values ($1,$2,$3,$4,$5) returning code',[t.kind,t.title,t.body,t.area,t.letter_type]);
       await log('Permohonan baru',row.code);
       return row;
     }

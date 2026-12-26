@@ -17,11 +17,25 @@
       name + ' harus berisi ' + min + '–' + max + ' karakter.');
     return value.trim();
   }
+  const letters=['Domisili','Keterangan usaha','Pengantar','Keterangan tidak mampu','Lainnya'];
+  const dimensions={
+    'Usia':{child:'0–17 tahun',adult:'18–59 tahun',senior:'60 tahun ke atas'},
+    'Pendidikan terakhir':{basic:'SD atau di bawahnya',middle:'SMP atau SMA',college:'Perguruan tinggi',otherEdu:'Lainnya / belum tercatat'},
+    'Pekerjaan':{farm:'Pertanian',trade:'Usaha dan perdagangan',employee:'Pegawai',otherWork:'Lainnya / tidak bekerja'}
+  };
+  function copy(p){
+    check(typeof p.slot==='string'&&/^[a-z0-9_-]{1,64}$/.test(p.slot));
+    check(Number.isInteger(p.version)&&p.version>=0&&['publish','draft','withdraw'].includes(p.action));
+    const draft=field(p.draft,'Teks',p.action==='withdraw'?0:1,1800);
+    return {draft,action:p.action,slot:p.slot,version:p.version};
+  }
   function ticket(p) {
     check(kinds.includes(p.kind) && [...areas,'Lainnya'].includes(p.area));
     const title = field(p.title, 'Judul', 3, 110), body = field(p.body, 'Uraian', 10, 1500);
     check(!/\d{16}/.test(title + ' ' + body), 'Jangan masukkan NIK atau nomor kartu.');
-    return {kind:p.kind, area:p.area, title, body};
+    const letter_type=p.kind==='Surat'?(p.letter_type||'Lainnya'):'';
+    check(!letter_type||letters.includes(letter_type));
+    return {kind:p.kind, area:p.area, title, body,letter_type};
   }
   function change(t, p, me) {
     const reply = t.status === 'Perlu perbaikan';
@@ -39,9 +53,17 @@
       check(has(k)&&['number','string'].includes(typeof d[k])&&String(d[k]).trim()!==''&&Number.isFinite(v)&&v>=min&&v<=max&&(decimal||Number.isInteger(v)),'Periksa angka dan batas isian.');
       out[k]=v;
     }
+    if(p.kind==='Data desa'&&Object.values(dimensions).some(x=>Object.keys(x).some(has)))check(has('female'),'Masukkan rekap dasar penduduk.');
     if(p.kind==='Data desa'&&['female','male','families'].some(has)){
       check(p.day&&p.area&&p.url,'Lengkapi dusun, tanggal dan tautan sumber rekap.');
       for(const k of ['female','male','families'])num(k,10000000);
+      for(const [label,fields] of Object.entries(dimensions)){
+        const keys=Object.keys(fields);
+        if(!keys.some(has))continue;
+        check(keys.every(has),'Lengkapi semua kategori '+label+' atau kosongkan semuanya.');
+        for(const k of keys)num(k,10000000);
+        check(keys.reduce((n,k)=>n+out[k],0)===out.male+out.female,'Total '+label+' harus sama dengan jumlah penduduk.');
+      }
       check(out.families<=out.female+out.male,'Jumlah keluarga melebihi penduduk.');
     }
     if(['Wisata','UMKM','Data desa','Pembangunan'].includes(p.kind)&&(has('lat')||has('lon'))){
@@ -81,5 +103,5 @@
     if (published && shop) check(area && category, 'Pilih dusun dan isi kategori usaha.');
     return {kind:p.kind, title, body, url, area, day, category, price, published, photo, details:details(p)};
   }
-  globalThis.PadaasihRules = Object.freeze({areas,kinds,sections,transitions,check,Invalid,ticket,post,change});
+  globalThis.PadaasihRules = Object.freeze({copy,letters,dimensions,areas,kinds,sections,transitions,check,Invalid,ticket,post,change});
 })();

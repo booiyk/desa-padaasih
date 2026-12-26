@@ -1,10 +1,29 @@
-# Desa Padaasih · V25
+# Desa Padaasih · V35 lokal
 
 **[Buka situs Desa Padaasih](https://booiyk.github.io/desa-padaasih/)** · [Ruang warga](https://booiyk.github.io/desa-padaasih/#ruang) · [Hasil audit](AUDIT.md)
 
 GitHub Pages menyediakan panduan publik. Untuk mencoba akun, tiket dan dasbor petugas, gunakan server lokal sesuai petunjuk di bawah.
 
 Konsep situs Desa Padaasih, Conggeang, Sumedang. Status konsep harus tetap terlihat sampai ada persetujuan desa. Versi ini menyediakan informasi dan membantu menyusun pesan. Pengajuan surat, pendaftaran usaha, dan aduan belum diproses di server desa.
+
+## Perubahan V26–V35
+
+Tautan di atas membuka versi publik V35. Fitur akun dan tiket memerlukan server terpisah. Jalankan npm ci lalu ikuti petunjuk server lokal untuk mencoba V35. Gunakan data fiktif.
+
+| Versi | Yang bisa dicoba |
+| --- | --- |
+| V26–27 | Migrasi, indeks, hak peran terbatas dan pemisahan draf dari teks publik |
+| V28 | Admin → Sunting halaman → pilih teks → simpan draf → terbitkan atau tarik. Foto dan susunan halaman tetap di kode. |
+| V29 | Pilih jenis surat, baca persyaratan lalu uji alur petugas dan cetak simulasi |
+| V30 | Buka dua sesi warga dan petugas untuk melihat perubahan tiket melalui EventSource dengan pemeriksaan berkala sebagai cadangan |
+| V31 | Periksa kesesuaian total kelompok usia, pendidikan dan pekerjaan |
+| V32 | Profil tiga dusun, filter fasilitas, perbesaran dan ekspor GeoJSON. Titik bersifat ilustratif. |
+| V33–34 | Ilustrasi beranda, pilihan gerakan terbatas dari perangkat, metadata terstruktur dan cache offline |
+| V35 | npm test dan npm run test:ui untuk regresi, lalu audit paket publik |
+
+### Koneksi terkelola yang belum diaktifkan
+
+Mode bawaan tetap lokal. Untuk pengujian mendatang pada proyek khusus desa, operator harus meninjau dan menerapkan migrasi berurutan lalu server/provision.sql, menyediakan admin dengan hash yang sesuai aplikasi dan memberi LOGIN serta kata sandi unik pada peran padaasih_backend. Simpan rahasia hanya di lingkungan server. Gunakan PA_DB_MODE=supabase, PA_SUPABASE_DB_HOST dan PA_SUPABASE_CONFIRM berisi nama host langsung yang sama, PA_SUPABASE_DB_PASSWORD serta PA_SUPABASE_CA berisi sertifikat CA PEM. Kosongkan PA_PG_PORT. Mode ini memakai PostgreSQL langsung dengan TLS dan autentikasi aplikasi sendiri. Server tetap terikat ke loopback. Jangan gunakan proyek toko.
 
 ## Mulai dari V25
 
@@ -29,7 +48,7 @@ V27 mencakup pemeriksaan lokal. Jalankan npm run release lalu node server/audit.
 
 ## Server lokal dan akun
 
-Untuk pratinjau HP, buka Padaasih-V25.html di browser. Tombol Basa Sunda di Ruang warga mengganti navigasi dan sebagian label layanan. Pilih Semua menu lalu Coba sebagai admin untuk menguji unggahan. Simulasi tidak menyimpan akun dan tidak meminta kode autentikasi.
+Untuk pratinjau HP, buka Padaasih-V35.html di browser. Tombol Basa Sunda di Ruang warga mengganti navigasi dan sebagian label layanan. Pilih Semua menu lalu Coba sebagai admin untuk menguji unggahan. Simulasi tidak menyimpan akun dan tidak meminta kode autentikasi.
 
 ### Layanan pada server lokal
 

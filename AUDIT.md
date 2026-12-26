@@ -1,3 +1,15 @@
+# Hasil uji V35 lokal
+
+26 Desember 2026 WIB · Basis main bdab856. Gunakan data contoh.
+
+- Sembilan uji API lulus. Pengujian mencakup pemisahan draf, publikasi, validasi jumlah warga, surat dan pemberitahuan.
+- PostgreSQL lokal melalui TCP berhasil diuji dengan peran backend terbatas. Konfigurasi koneksi terkelola yang tidak lengkap ditolak. Koneksi cloud belum diuji.
+- Dua sesi Chromium terpisah berhasil menerima pembaruan tiket setelah login. Pengujian juga mencakup profil dusun, statistik dan editor.
+- Pencarian dan navigasi diuji pada enam lebar layar dari 320 hingga 1366 piksel. Pemindaian axe pada 17 tampilan tidak melaporkan pelanggaran. Pengujian manual pembaca layar dan perangkat fisik masih diperlukan.
+- Audit paket publik memeriksa 48 berkas. Distribusikan hanya aset publik untuk hosting statis.
+
+Belum ada uji beban produksi, validasi resmi dari desa, pengiriman eksternal, atau pengesahan surat. Hasil berikut merupakan catatan versi terdahulu.
+
 # Hasil uji lokal Desa Padaasih V25
 
 26 Desember 2026 WIB · Basis GitHub 54a7b77 · Keputusan sementara **layak untuk uji lokal dengan data contoh**.

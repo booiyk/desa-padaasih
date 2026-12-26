@@ -13,7 +13,7 @@ self.addEventListener('fetch',e=>{
   e.respondWith(fetch(e.request).catch(async()=>{
     const r=await (await caches.open(version)).match(path);
     if(path!=='index.html')return r;
-    return new Response((await r.text()).replace('<meta name="portal" content="lokal">',''),{headers:{'Content-Type':'text/html;charset=utf-8'}});
+    return new Response((await r.text()).replace(/<meta name="portal" content="(?:lokal|hosted)">/g,''),{headers:{'Content-Type':'text/html;charset=utf-8'}});
   }));
 });
 """)

@@ -28,7 +28,21 @@ async function body(req,limit) {
 }
 export async function start({dir, password, external=false, port=0}={}) {
   const {db,close} = await openDB(dir,password,undefined,external);
-  const sessions = new Map();
+  const sessions = new Map(), streams=new Map();
+  const signal=async(out,client)=>{
+    if(out.destroyed||out.writableNeedDrain)return;
+    try{
+      const active=sessions.get(client.token);
+      const uid=active?.until>Date.now()?active.uid:null;
+      const signature=JSON.stringify(await portal(db,uid,'updates'));
+      if(client.signature!==signature)out.write('data: refresh\n\n');
+      client.signature=signature;
+    }catch{out.end();}
+  };
+  const heartbeat=setInterval(()=>{
+    for(const out of streams.keys())out.write(': keepalive\n\n');
+  },20000);
+  heartbeat.unref();
   let budget = 0, reset = 0, processing = false;
   const server = createServer(async (req,res) => {
     const send = (status,obj) => res.writeHead(status,{'content-type':'application/json;charset=utf-8'}).end(JSON.stringify(obj));
@@ -41,7 +55,7 @@ export async function start({dir, password, external=false, port=0}={}) {
         const file = path==='/' ? '/index.html' : path;
         if (req.method!=='GET' || !/^\/(?:index\.html|404\.html|ikon\.svg|ikon-(?:180|192|512)\.png|sw\.js|app\.webmanifest|robots\.txt|sitemap\.xml|(?:css|js|font|foto)\/[\w.-]+\.(?:css|js|webp|woff2|jpg|txt))$/.test(file)) return send(404,{error:'Tidak ditemukan.'});
         let content = await readFile(root+file.slice(1));
-        if (file==='/index.html') content=content.toString().replace('</head>','<meta name="portal" content="lokal"></head>');
+        if (file==='/index.html') content=content.toString().replace('</head>',`<meta name="portal" content="${external==='hosted'?'hosted':'lokal'}"></head>`);
         return res.writeHead(200,{'content-type':mime[extname(file)]}).end(content);
       }
       const route = path.slice(5);
@@ -49,6 +63,13 @@ export async function start({dir, password, external=false, port=0}={}) {
       for (const [key,value] of sessions) if (value.until <= now) sessions.delete(key);
       const token = /(?:^|; *)pa_session=([0-9a-f]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
       const uid = sessions.get(token)?.uid;
+      if(route==='events'&&req.method==='GET'){
+        if(streams.size>=32)throw new Problem(429,'Terlalu banyak tab.');
+        const signature=JSON.stringify(await portal(db,uid,'updates'));
+        res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'});
+        res.write(': ready\n\n');
+        streams.set(res,{token,signature});res.once('close',()=>streams.delete(res));return;
+      }
       const image=/^photo\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/([1-9][0-9]{0,8})$/.exec(route);
       if(image&&req.method==='GET'){
         const data=await portal(db,uid,'photo',{id:image[1],version:Number(image[2])});
@@ -59,7 +80,7 @@ export async function start({dir, password, external=false, port=0}={}) {
       if (route==='state' && req.method==='GET') return send(200,await portal(db,uid,'state'));
       if (req.method!=='POST' || req.headers.origin!=='http://'+host || req.headers['content-type']?.split(';')[0]!=='application/json') throw new Problem(403,'Gunakan halaman portal lokal.');
       if (now>=reset) { reset=now+60000; budget=0; }
-      if(!['register','login','logout','otp-start','otp-confirm','ticket','change','access','post','remove','rate','review'].includes(route))throw new Problem(404,'Tidak ditemukan.');
+      if(!['editorial','register','login','logout','otp-start','otp-confirm','ticket','change','access','post','remove','rate','review'].includes(route))throw new Problem(404,'Tidak ditemukan.');
       const auth = ['login','register'].includes(route);
       budget += (auth||route.startsWith("otp-")) ? 10 : 1;
       if (budget>180 || (auth && processing)) throw new Problem(429,'Tunggu sebentar lalu ulangi.');
@@ -92,7 +113,10 @@ export async function start({dir, password, external=false, port=0}={}) {
           return send(200,{});
         } finally { processing=false; }
       }
-      return send(200,await portal(db,uid,route,p));
+      const result=await portal(db,uid,route,p);
+      // Sinyal tanpa isi atau identitas. Setiap tab membaca ulang lewat RLS.
+      for(const [out,client] of streams)void signal(out,client);
+      return send(200,result);
     } catch(e) {
       if (e instanceof globalThis.PadaasihRules.Invalid) return send(400,{error:e.message});
       if (e instanceof Problem) return send(e.status,{error:e.message});
@@ -106,15 +130,17 @@ export async function start({dir, password, external=false, port=0}={}) {
     await new Promise((ok,fail)=>server.once('error',fail).listen(port,'127.0.0.1',ok));
   } catch(e) {await close();throw e;}
   return {url:'http://127.0.0.1:'+server.address().port, db,
-    stop:async()=>{await new Promise(ok=>server.close(ok)); await close();}};
+    stop:async()=>{clearInterval(heartbeat);for(const out of streams.keys())out.end();await new Promise(ok=>server.close(ok)); await close();}};
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const dir=resolve(root,'.data',process.env.PA_FOLDER==='restored'?'restored':'local');
-  if(process.env.PA_DAILY_BACKUP==='1'&&!process.env.PA_PG_PORT){
+  const hosted=process.env.PA_DB_MODE==='supabase';
+  if(hosted&&process.env.PA_PG_PORT)throw Error('Pilih satu mode database.');
+  if(!hosted&&process.env.PA_DAILY_BACKUP==='1'&&!process.env.PA_PG_PORT){
     const {daily}=await import('./backup.mjs');
     await daily(dir);
   }
-  const app = await start({dir,password:process.env.ADMIN_PASSWORD,port:4173,external:!!process.env.PA_PG_PORT});
+  const app = await start({dir,password:process.env.ADMIN_PASSWORD,port:4173,external:hosted?"hosted":!!process.env.PA_PG_PORT});
   delete process.env.ADMIN_PASSWORD;
   console.log('Portal lokal',app.url);
   for (const event of ['SIGINT','SIGTERM']) process.once(event,async()=>{await app.stop(); process.exit(0);});
