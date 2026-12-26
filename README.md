@@ -1,10 +1,35 @@
-# Desa Padaasih · V17 lokal
+# Desa Padaasih · V25
+
+**[Buka situs Desa Padaasih](https://booiyk.github.io/desa-padaasih/)** · [Ruang warga](https://booiyk.github.io/desa-padaasih/#ruang) · [Hasil audit](AUDIT.md)
+
+GitHub Pages menyediakan panduan publik. Untuk mencoba akun, tiket dan dasbor petugas, gunakan server lokal sesuai petunjuk di bawah.
 
 Konsep situs Desa Padaasih, Conggeang, Sumedang. Status konsep harus tetap terlihat sampai ada persetujuan desa. Versi ini menyediakan informasi dan membantu menyusun pesan. Pengajuan surat, pendaftaran usaha, dan aduan belum diproses di server desa.
 
-## V17 • Uji lokal
+## Mulai dari V25
 
-Untuk pratinjau HP, buka Padaasih-V17.html di browser. Tombol Basa Sunda di Ruang warga mengganti navigasi dan sebagian label layanan. Pilih Semua menu lalu Coba sebagai admin untuk menguji unggahan. Simulasi tidak menyimpan akun dan tidak meminta kode autentikasi.
+Klik **Ruang warga → Semua menu**. Untuk tur tanpa akun buka berkas HTML mandiri. Coba sebagai admin, pilih Kelola isi dan buat terbitan dengan data fiktif. Klik Terbitkan untuk melihat hasil di halaman publik simulasi. Semua perubahan HTML mandiri hilang setelah muat ulang. Server lokal mempertahankan perubahan dan memisahkan akun.
+
+| Tahap | Cara mencoba |
+| --- | --- |
+| V18 | Coba pintasan pencarian, notifikasi, penduduk dan peta. Gunakan pengaturan gerak terbatas pada perangkat untuk menonaktifkan transisi. |
+| V19 | Pilih Dasbor petugas. Waktu penyelesaian dihitung dari pembuatan sampai status selesai. CSV berisi jumlah tiket harian tujuh hari WIB. Pemohon dapat memberi satu penilaian untuk setiap tiket selesai. |
+| V20 | Buka Penduduk → Input rekap. Pilih satu dusun, tanggal, tautan sumber dan ketiga jumlah. Satu rekap per dusun per tanggal dapat terbit. Rekap parsial hanya menjumlahkan dusun yang melapor. Data ini tidak membutuhkan identitas warga. |
+| V21 | Di Kelola isi, masukkan koordinat lintang dan bujur WGS84 untuk Wisata, UMKM, Pembangunan atau Data desa khusus fasilitas. Peta desa menampilkan sebaran titik dengan utara di atas. GeoJSON memakai urutan bujur lalu lintang. Tautan OpenStreetMap perlu internet. Ilustrasi lima perhentian terpisah dari koordinat petugas. |
+| V22 | Saring produk, urutkan harga dan tambah ke daftar belanja. Kuantitas maksimum 99 per produk. Subtotal mengecualikan produk tanpa harga. Daftar bersifat sementara. Konfirmasi stok, pembayaran dan penyerahan langsung ke penjual. |
+| V23 | Masukkan tanggal, pagu dan realisasi dalam rupiah penuh. Untuk proyek, masukkan juga kemajuan fisik 0–100. Subtotal hanya menjumlahkan kolom angka terstruktur pada tahun dan kelompok yang dipilih. Perbarui entri lama agar masuk perhitungan. |
+| V24 | Buka Notifikasi atau filter agenda di Papan desa. Impor berkas ICS agar kalender perangkat dapat memberi pengingat H-1. Kalender harus mendukung alarm. Notifikasi tiket di aplikasi memerlukan server lokal dan tab aktif. |
+| V25 | Mode Hemat data melewatkan foto unggahan di daftar. Gambar statis bawaan tetap termasuk cache offline. API daftar mengambil metadata foto dan browser meminta gambar secara terpisah sesuai hak akses. |
+
+### Persiapan V26 dan audit V27
+
+V26 diuji pada PGlite dan PostgreSQL lokal. Aktifkan pencadangan otomatis saat memulai server dengan PA_DAILY_BACKUP=1 dan PA_BACKUP_KEY minimal 16 karakter. Berlaku untuk PGlite yang sudah diinisialisasi. Satu berkas per tanggal WIB tersimpan di snapshots dalam direktori basis data aktif. Tidak ada tugas latar ketika server tidak dimulai ulang. Salin cadangan ke penyimpanan terpisah dan uji pemulihan. Simpan kunci di luar proyek.
+
+V27 mencakup pemeriksaan lokal. Jalankan npm run release lalu node server/audit.mjs diikuti jalur direktori yang dicetak. Skrip memeriksa daftar berkas publik, checksum, sitemap, canonical, metadata, ikon dan lingkup cache. Rincian hasil serta batas pengujian tercatat di AUDIT.md.
+
+## Server lokal dan akun
+
+Untuk pratinjau HP, buka Padaasih-V25.html di browser. Tombol Basa Sunda di Ruang warga mengganti navigasi dan sebagian label layanan. Pilih Semua menu lalu Coba sebagai admin untuk menguji unggahan. Simulasi tidak menyimpan akun dan tidak meminta kode autentikasi.
 
 ### Layanan pada server lokal
 
@@ -19,7 +44,7 @@ Secara default npm start memakai PGlite, dengan migrasi otomatis saat membuka V1
 
 Jalankan npm run release untuk membuat direktori aset publik dan daftar checksum di dist. Hanya direktori publik yang boleh dilayani oleh hosting statis. Fitur akun dan tiket tetap memerlukan server terpisah. Perintah ini tidak melakukan deployment. Jangan menerbitkan folder proyek, folder data, atau ZIP sumber.
 
-Sebelum produksi, verifikasi kontak, dokumen, titik peta, foto dan data perangkat bersama desa. Siapkan integrasi identitas, penandatangan resmi, kebijakan akses, pemulihan faktor kedua, enkripsi penyimpanan rahasia, serta pengujian beban. Endpoint state masih memuat seluruh entri dan foto yang diizinkan. Uji Supabase Auth, Storage dan layanan hosting belum dilakukan. Pengujian bahasa Sunda oleh penutur lokal masih diperlukan.
+Sebelum produksi, verifikasi kontak, dokumen, titik peta, foto dan data perangkat bersama desa. Siapkan integrasi identitas, penandatangan resmi, kebijakan akses, pemulihan faktor kedua, enkripsi penyimpanan rahasia, serta pengujian beban. Antarmuka mengambil metadata entri dan semua tiket yang diizinkan. Endpoint state lama masih menyertakan foto. Uji Supabase Auth, Storage dan layanan hosting belum dilakukan. Pengujian bahasa Sunda oleh penutur lokal masih diperlukan.
 
 Untuk mengulang uji browser setelah memasang Playwright, jalankan npm run test:ui. Uji API dengan npm test. Uji lokal tidak mengirim dokumen ke desa.
 

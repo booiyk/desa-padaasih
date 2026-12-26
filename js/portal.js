@@ -39,6 +39,10 @@
     if (path==='state') return {...memory,posts:memory.posts.filter(x=>x.published || me.access==='admin')};
     if (path==='switch') {memory.me=me===visitor?manager:visitor;return {};}
     let label, key, result={};
+    if(path==='rate'){
+      const t=memory.tickets.find(x=>x.id===p.id&&x.owner===me.id&&x.status==='Selesai'&&!x.rating);
+      R.check(t&&[1,2,3,4,5].includes(p.rating));t.rating=p.rating;t.version++;return {};
+    }
     if(path==='review'&&me===manager){
       const t=memory.tickets.find(x=>x.id===p.id&&x.kind==='Surat'&&x.status==='Selesai'&&!x.reviewed_at);
       R.check(t);t.reviewed_at=now;t.version++;label='Persetujuan latihan';key=t.code;
@@ -80,16 +84,19 @@
     try { await task(); } catch(e) { announce(e); }
     finally {pending=false;dlg.removeAttribute('aria-busy');}
   }
+  const source=p=>p.has_photo?'/api/photo/'+p.id+'/'+p.version:p.photo;
   function card(p) {
     const label=({UMKM:'Kontak penjual',Galeri:'Buka foto',Anggaran:'Buka dokumen',Formulir:'Buka formulir'})[p.kind]||'Buka sumber';
     return `<article>${badge(p.kind)} ${esc([p.area,p.category].filter(Boolean).join(' · '))}
       <h3>${esc(p.title)}</h3>${p.day?`<time>${p.kind==='Darurat'?'Berlaku sampai ':''}${date(p.day)}</time>`:''}
-      ${p.photo?'<img class="pa-photo" loading="lazy" alt="'+esc(p.title)+'" src="'+esc(p.photo)+'">':''}
+      ${!light&&source(p)?'<img class="pa-photo" loading="lazy" alt="'+esc(p.title)+'" src="'+esc(source(p))+'">':''}
       <p>${esc(p.body)}</p>${p.price!=null?`<p><strong>Rp${p.price.toLocaleString('id-ID')}</strong></p>`:''}
-      ${p.url?link(label,p.url):''}</article>`;
+      ${p.url?link(label,p.url):''}
+      ${current==='shops'?row(button('Tambah ke daftar','add',true,p.id)):''}</article>`;
   }
   async function refresh() {
-    if(enabled){state=await api('state');snapshot=local?JSON.stringify(await api('updates')):'';notice.hidden=true;}
+    if(enabled){state=await api(demo?'state':'list');snapshot=local?JSON.stringify(await api('updates')):'';notice.hidden=true;}
+    showReminder();
     $('#p-kabar').innerHTML=publicPosts().filter(p=>['Pengumuman','Darurat'].includes(p.kind)).sort((a,b)=>a.kind.localeCompare(b.kind)).map(p=>
       `<button class="${p.kind==='Darurat'?'darurat':''}" data-open="news"><strong>${p.kind}</strong> · ${esc(p.title)} ↗</button>`).join('');
   }
@@ -108,31 +115,133 @@
     const qr=qrcode(0,'M');qr.addData(number);qr.make();
     return '<article class="surat"><strong>DESA PADAASIH · SIMULASI</strong><h3>Ringkasan permohonan surat</h3><p>'+number+'</p><p>Dicatat pada '+stamp(t.created)+'<br>Dusun '+esc(t.area)+'</p><h3>'+esc(t.title)+'</h3><p>'+esc(t.body)+'</p><p>Status terakhir · '+esc(t.status)+'</p>'+(t.reviewed_at?'<p>Persetujuan admin lokal · '+stamp(t.reviewed_at)+'</p>':'<p>Belum disetujui admin lokal.</p>')+qr.createSvgTag(4,16)+'<p>Salin nomor hasil pindai ke Cek nomor di Ruang warga. Kode ini hanya mencocokkan nomor dan versi pada akun yang berhak.</p><strong>LATIHAN • TIDAK BERLAKU RESMI</strong></article>'+row(button('Cetak / Simpan PDF','print',true),button('Tiket saya','tickets'));
   }
-  function budget(){
+  const fmt=n=>n.toLocaleString('id-ID');
+  let period='',year='',group='Anggaran',light=false;
+  const cart=new Map();
+  function downloadData(name,data,type){
+    const url=URL.createObjectURL(new Blob([data],{type}));
+    const a=document.createElement('a');a.href=url;a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }
+  function summary(label,n,unit=''){
+    return '<div class="v-metric'+(String(n).startsWith('Rp')?' money':'')+'"><small>'+label+'</small><strong>'+esc(n)+'</strong>'+esc(unit)+'</div>';
+  }
+  function dash(){
+    const list=state.tickets,done=list.filter(t=>t.status==='Selesai');
+    const score=list.filter(t=>t.rating);
+    const hours=done.map(t=>(Date.parse(t.history.at(-1)?.at)-Date.parse(t.created))/36e5).filter(Number.isFinite);
+    const average=l=>l.length?(l.reduce((a,b)=>a+b,0)/l.length).toLocaleString('id-ID',{maximumFractionDigits:1}):'—';
+    return '<div class="v-summary">'+summary('Masih terbuka',list.filter(t=>!['Selesai','Ditolak'].includes(t.status)).length)+summary('Selesai',done.length)+summary('Rata-rata selesai',average(hours),' jam')+summary('Kepuasan',average(score.map(x=>x.rating)),' / 5 · '+score.length+' respons')+'</div>'+
+      row(button('Antrean layanan','tickets',true),button('Laporan per bulan','report'),button('Unduh CSV','csv'))+
+      '<article><h3>Permohonan masuk • 7 hari WIB</h3>'+week().map(x=>bar(x[0].slice(5),x[1],list.length)).join('')+'</article>'+
+      '<h3>Perlu perhatian</h3>'+list.filter(t=>['Diterima','Perlu perbaikan'].includes(t.status)).slice(-5).reverse().map(t=>'<article>'+badge(t.status)+' '+esc(t.code)+' · '+t.kind+'<time>'+stamp(t.created)+'</time></article>').join('')+row(button('Perbarui','reload'));
+  }
+  function week(){
+    return Array.from({length:7},(_,i)=>{
+      const day=new Date(Date.parse(today())-(6-i)*86400000).toISOString().slice(0,10);
+      return [day,state.tickets.filter(t=>new Date(Date.parse(t.created)+25200000).toISOString().startsWith(day)).length];
+    });
+  }
+  function bar(label,n,max){
+    return '<div class="stat"><span>'+esc(label)+'</span><meter aria-label="'+esc(label)+'" max="'+Math.max(1,max)+'" value="'+n+'"></meter><strong>'+fmt(n)+'</strong></div>';
+  }
+  const totals=(xs,k)=>xs.reduce((sum,x)=>sum+(x.details?.[k]||0),0);
+  function population(){
+    const data=publicPosts().filter(x=>x.details?.female!=null);
+    const dates=[...new Set(data.map(x=>x.day))].sort().reverse();
+    if(!dates.includes(period))period=dates[0];
+    const list=data.filter(x=>x.day===period),f=list.length?totals(list,'female'):1749,m=list.length?totals(list,'male'):1727;
+    return (dates.length?choose('period','Tanggal rekap',dates,period)+'<p>Cakupan '+list.length+' dari 3 dusun. Angka hanya mencakup dusun yang melapor pada tanggal ini.</p>':'<p>Rekap desa dari Pemkab Sumedang. Tahun pendataan tidak dicantumkan. '+link('Sumber penduduk','https://e-officedesa.sumedangkab.go.id/dashboard_simpatik/kecamatan/50')+'</p>')+
+      '<div class="v-summary">'+summary('Penduduk',fmt(f+m),' jiwa')+summary('Keluarga',list.length?fmt(totals(list,'families')):'Belum tersedia')+'</div><article>'+bar('Perempuan',f,m+f)+bar('Laki-laki',m,m+f)+'</article>'+
+      list.map(x=>'<article><h3>'+x.area+'</h3>'+bar('Perempuan',x.details.female,f+m)+bar('Laki-laki',x.details.male,f+m)+'<p>'+fmt(x.details.families)+' keluarga · '+link('Sumber',x.url)+'</p></article>').join('')+
+      row(button('Cetak rekap','print'),staff()?button('Input rekap','census',true):button('Minta informasi','info'));
+  }
+  function finance(){
     const list=publicPosts().filter(p=>['Anggaran','Pembangunan'].includes(p.kind));
+    const years=[...new Set(list.map(x=>x.day?.slice(0,4)||'Tanpa tahun'))].sort().reverse();
+    if(!years.includes(year))year=years[0];
+    const visible=list.filter(x=>(x.day?.slice(0,4)||'Tanpa tahun')===year);
+    if(!visible.some(x=>x.kind===group))group=visible[0]?.kind||'Anggaran';
+    const matching=visible.filter(x=>x.kind===group);
+    const valid=matching.filter(x=>x.details?.plan);
+    const amount=key=>valid.reduce((n,x)=>n+BigInt(x.details[key]),0n);
+    return (list.length?'<div class="p-set">'+choose('year','Tahun',years,year)+choose('group','Kelompok',[...new Set(visible.map(x=>x.kind))],group)+'</div>':'')+
+      (valid.length?'<div class="v-summary">'+summary('Pagu','Rp'+fmt(amount('plan')))+summary('Realisasi','Rp'+fmt(amount('spent')))+'</div><small>Jumlah dari '+valid.length+' entri berangka terstruktur dalam kelompok ini. Anggaran dan proyek dihitung terpisah.</small>':'')+
+      budget(matching);
+  }
+  const places=()=>publicPosts().filter(p=>p.details?.lat!=null&&(layer==='Semua'||p.kind===(layer==='Fasilitas'?'Data desa':layer)));
+  function geo(){
+    const list=places();
+    if(!list.length)return '<p>Belum ada koordinat terbit pada lapisan ini.</p>';
+    const xs=list.map(x=>x.details.lon),ys=list.map(x=>x.details.lat);
+    const x0=Math.min(...xs),y0=Math.min(...ys),dx=Math.max(...xs)-x0,dy=Math.max(...ys)-y0;
+    const cos=Math.cos((y0+dy/2)*Math.PI/180),span=Math.max(dx*cos,dy,0.0001);
+    return '<article><h3>Persebaran titik • utara di atas</h3><small>Diagram berdasarkan koordinat WGS84. Pilih angka untuk membaca rinciannya.</small><div class="v-geo">'+list.map((x,i)=>
+      '<button aria-label="'+(i+1)+' '+esc(x.title)+'" data-go="pin" data-id="'+x.id+'" style="left:'+(50+(xs[i]-x0-dx/2)*cos*80/span)+'%;top:'+(50-(ys[i]-y0-dy/2)*80/span)+'%">'+(i+1)+'</button>').join('')+'</div>'+
+      list.map((x,i)=>row(button((i+1)+'. '+x.title,'pin',false,x.id))).join('')+row(button('Unduh GeoJSON','geojson'))+'</article>';
+  }
+  function listCart(){
+    let sum=0n;
+    const entries=publicPosts().filter(x=>x.kind==='UMKM'&&cart.has(x.id));
+    const html=entries.map(x=>{
+      const n=cart.get(x.id);sum+=BigInt(x.price||0)*BigInt(n);
+      return '<article><h3>'+esc(x.title)+'</h3><p>'+n+' × '+(x.price==null?'Tanyakan harga':'Rp'+fmt(x.price))+'</p>'+row(button('Kurangi','less',false,x.id),button('Tambah','more',false,x.id),x.url?link('Hubungi penjual',x.url):'')+'</article>';
+    }).join('');
+    return '<p>Daftar ini hanya tersimpan sampai halaman dimuat ulang. Hubungi tiap penjual untuk mengonfirmasi harga dan stok.</p>'+html+summary('Subtotal harga yang tersedia','Rp'+fmt(sum))+row(button('Kembali ke katalog','shops',true));
+  }
+  function agenda(){
+    const days=[...document.querySelectorAll('#rel-kabar .acara')].map(a=>({day:a.querySelector('time').dateTime,title:a.querySelector('h3').textContent}));
+    return [...days,...publicPosts().filter(p=>p.kind==='Agenda')].filter(x=>x.day>=today()).sort((a,b)=>a.day.localeCompare(b.day));
+  }
+  function alerts(){
+    const urgent=publicPosts().filter(x=>['Darurat','Pengumuman'].includes(x.kind));
+    return row(button('Perbarui','reload'),button('Kalender','news'))+
+      '<h3>Pengumuman aktif</h3>'+(urgent.map(card).join('')||'<p>Belum ada pengumuman.</p>')+
+      '<h3>Agenda terdekat</h3><p>Unduh lalu impor pengingat ke kalender perangkat. Alarm dijadwalkan sehari sebelumnya.</p>'+
+      agenda().slice(0,6).map((x,i)=>'<article>'+badge(x.day===today()?'Hari ini':date(x.day))+'<h3>'+esc(x.title)+'</h3>'+row(button('Simpan pengingat','ics',false,String(i)))+'</article>').join('')+
+      (state.me?'<h3>Kabar layanan</h3>'+state.tickets.slice().sort((a,b)=>Date.parse(b.history.at(-1)?.at||b.created)-Date.parse(a.history.at(-1)?.at||a.created)).slice(0,5).map(t=>'<article>'+esc(t.code)+' · '+badge(t.status)+'<time>'+stamp(t.history.at(-1)?.at||t.created)+'</time></article>').join('')+row(button('Buka tiket','tickets')):'');
+  }
+  function remind(x){
+    const day=x.day.replaceAll('-','');
+    const title=x.title.replace(/[\r\n]/g,' ').replace(/[\\,;]/g,c=>'\\'+c);
+    const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Padaasih//Agenda//ID','BEGIN:VEVENT','UID:'+uid()+'@padaasih.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z','DTSTART;VALUE=DATE:'+day,'SUMMARY:'+title,'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Agenda Padaasih','END:VALARM','END:VEVENT','END:VCALENDAR',''];
+    downloadData('Agenda-'+day+'.ics',lines.map(s=>s.replace(/(.{18})(?=.)/gu,'$1\r\n ')).join('\r\n'),'text/calendar;charset=utf-8');
+  }
+  function searchAll(q){
+    const terms=q.toLowerCase().trim().split(/\s+/);
+    const matches=s=>terms.every(t=>s.toLowerCase().includes(t));
+    const sections=[['Layanan dan syarat','layanan'],['Berita dan agenda','kabar'],['Wisata Tenjolaut','jalur'],['Profil desa','profil-lengkap'],['Usaha warga','produk'],['Panduan','panduan'],['Kontak kantor','kontak']];
+    const hits=sections.filter(([name,id])=>matches(name+' '+document.getElementById(id).textContent)).map(([name,id])=>'<article>'+jump(name,id)+'</article>');
+    const posts=publicPosts().filter(x=>matches([x.kind,x.title,x.area,x.body,x.category].join(' ')));
+    $('#v-hits').innerHTML=hits.join('')+posts.map(card).join('')||'<p>Tidak ditemukan. Coba kata lain.</p>';
+    $('#v-count').textContent=(hits.length+posts.length)+' hasil publik';
+  }
+  function budget(list){
     return '<p>Realisasi per kegiatan berdasarkan terbitan lokal. Periksa tahun dan sumber sebelum membandingkan.</p>'+(list.map(p=>{
-      const a=p.body.match(/^Pagu Rp(\d+) · Realisasi Rp(\d+)/);
+      const a=p.details?.plan?[null,p.details.plan,p.details.spent]:p.body.match(/^Pagu Rp(\d+) · Realisasi Rp(\d+)/);
       const percent=a&&+a[1]?Math.round(100*Number(a[2])/Number(a[1])):null;
-      return card(p)+(percent===null?'':'<div class="stat"><span>Realisasi</span><meter aria-label="Realisasi" value="'+Math.min(100,percent)+'" max="100"></meter>'+percent+'%</div>');
+      return card(p)+(p.details?.progress!=null?bar('Fisik (%)',p.details.progress,100):'')+(percent===null?'':'<div class="stat"><span>Realisasi</span><meter aria-label="Realisasi" value="'+Math.min(100,percent)+'" max="100"></meter>'+percent+'%</div>');
     }).join('')||'<article>Belum ada rincian yang terbit. '+jump('Minta dokumen APBDes','layanan-anggaran')+'</article>')+row(button('Arsip pembangunan','archive'));
   }
   function mapView(){
     const img=$('#jalur img[alt^="Peta"]');
     const stops=[...document.querySelectorAll('#jalur [data-x]')];
-    const markers=stops.map((x,i)=>'<a data-jump href="#'+x.id+'" style="left:'+x.dataset.x/10+'%;top:'+x.dataset.y/10+'%" aria-label="'+esc(x.querySelector('h3').textContent)+'">'+(i+1)+'</a>').join('');
+    const markers=stops.map((x,i)=>'<a data-jump href="#'+x.id+'" style="left:'+x.dataset.x/10+'%;top:'+x.dataset.y/10+'%" aria-label="'+(i+1)+' '+esc(x.querySelector('h3').textContent)+'">'+(i+1)+'</a>').join('');
     return '<p>Letak perkiraan. Pilih nomor untuk melihat lokasi wisata. Usaha dan fasilitas dikelompokkan berdasarkan dusun sampai koordinat dikonfirmasi.</p>'+
-      choose('layer','Tampilkan',['Wisata','UMKM','Fasilitas'],layer)+
+      choose('layer','Tampilkan',['Wisata','UMKM','Fasilitas','Pembangunan','Semua'],layer)+geo()+
       '<div class="atlas"><img alt="Peta ilustrasi Padaasih" src="'+esc(img.src)+'">'+(layer==='Wisata'?markers:'')+'</div>'+
-      (layer==='Wisata'?travel():R.areas.map(a=>'<article><h3>'+a+'</h3>'+(layer==='Fasilitas'&&a==='Hambawang'?jump('Kantor desa','kontak'):'')+
-      (publicPosts().filter(x=>x.area===a&&x.kind===(layer==='UMKM'?'UMKM':'Data desa')).map(card).join('')||'<p>Belum ada entri tambahan.</p>')+'</article>').join(''));
+      (layer==='Wisata'?travel():['Semua','Pembangunan'].includes(layer)?'':R.areas.map(a=>'<article><h3>'+a+'</h3>'+(layer==='Fasilitas'&&a==='Hambawang'?jump('Kantor desa','kontak'):'')+
+      (publicPosts().filter(x=>x.area===a&&x.details?.female==null&&x.kind===(layer==='UMKM'?'UMKM':'Data desa')).map(card).join('')||'<p>Belum ada entri tambahan.</p>')+'</article>').join(''));
   }
   function calendar(){
-    const days=[...document.querySelectorAll('#rel-kabar .acara')].map(a=>({day:a.querySelector('time').dateTime,title:a.querySelector('h3').textContent}));
-    const events=[...days,...publicPosts().filter(p=>p.kind==='Agenda')].sort((a,b)=>a.day.localeCompare(b.day));
-    return '<ol>'+events.map(x=>'<li>'+date(x.day)+'<br><strong>'+esc(x.title)+'</strong></li>').join('')+'</ol>'+news();
+    const events=agenda();
+    return choose('schedule','Bulan agenda',[...new Set(events.map(x=>x.day.slice(0,7)))],'','Semua bulan')+'<ol id="events">'+events.map((x,i)=>'<li data-month="'+x.day.slice(0,7)+'">'+date(x.day)+'<br><strong>'+esc(x.title)+'</strong>'+row(button('Simpan pengingat','ics',false,String(i)))+'</li>').join('')+'</ol>'+news();
   }
   function extraFields(){
     const kind=$('#portal [name=kind]').value;
+    $('#v-dem').hidden=kind!=='Data desa';
+    $('#v-location').hidden=!['Wisata','UMKM','Pembangunan','Data desa'].includes(kind);
+    $('#v-physical').hidden=kind!=='Pembangunan';
     $('#p-shop').hidden=kind!=='UMKM';
     $('#amounts').hidden=!['Anggaran','Pembangunan'].includes(kind);
   }
@@ -143,6 +252,17 @@
   notice.onclick=()=>run(async()=>{
     await refresh();notice.hidden=true;dlg.showModal();show(state.me?'tickets':'news');
   });
+  let lastDay=today();
+  function showReminder(){
+    const upcoming=agenda().filter(x=>Date.parse(x.day)-Date.parse(today())<=86400000);
+    const bell=$('#v-bell');
+    if(upcoming.length&&!su)bell.textContent='Notifikasi · '+upcoming.length+' agenda dekat';
+  }
+  setInterval(()=>{
+    if(document.hidden||lastDay===today())return;
+    lastDay=today();showReminder();
+    if(['news','alerts'].includes(current)&&dlg.open&&!pending)show(current);
+  },60000);
   if(local)setInterval(async()=>{
     if(document.hidden||pending)return;
     try{
@@ -152,7 +272,7 @@
         await refresh();return;
       }
       const latest=JSON.stringify(u);
-      if(snapshot&&latest!==snapshot)notice.hidden=false;
+      if(snapshot&&latest!==snapshot){notice.hidden=false;$('#v-bell').textContent='Ada pembaruan · Buka notifikasi';}
       snapshot=latest;
     }catch{}
   },15000);
@@ -176,6 +296,7 @@
   }
   let su=false;
   const terms={
+    'Cari di situs':'Paluruh dina situs','Halaman dan terbitan publik':'Kaca jeung warta umum','Notifikasi':'Béwara','Kabar layanan dan pengingat':'Warta palayanan jeung pangéling','Penduduk':'Pangeusi désa','Rekap per tanggal dan dusun':'Ringkesan dumasar tanggal jeung dusun','Dasbor petugas':'Dasbor patugas','Antrean, waktu layanan, dan survei':'Antrean, waktos palayanan, jeung survéy','Hemat data':'Hémat data','Daftar belanja':'Daptar balanja','Tampilkan foto':'Témbongkeun poto','Perbarui':'Anyarkeun','Simpan pengingat':'Simpen pangéling',
     'Pilih layanan':'Pilih palayanan','Buat permohonan':'Jieun pamundut','Ruang warga':'Rohangan warga','Buat aduan':'Jieun pangaduan','Lacak tiket':'Pariksa tikét','Cari usaha':'Paluruh usaha','Ajukan surat':'Nyuhunkeun surat','Semua menu':'Sakabéh ménu','Layanan':'Palayanan','Kabar':'Warta','Profil desa':'Profil désa','Buatan warga':'Karya warga','Kontak':'Patalina','Saya warga':'Abdi warga','Saya tamu':'Abdi tamu',
     'Pemerintahan':'Pamaréntahan','Papan desa':'Papan désa','Direktori usaha':'Daptar usaha','Peta desa':'Peta désa','Anggaran':'Anggaran','Cek nomor':'Pariksa nomer','Laporan bulanan':'Laporan bulanan','Kelola isi':'Atur eusi','Administrasi':'Administrasi','Masuk':'Asup','Keluar':'Kaluar','Buat akun':'Jieun akun','Buat akun warga':'Jieun akun warga','Masuk ke akun':'Asup ka akun','Nama akun':'Ngaran akun','Tiket saya':'Tikét abdi','Muat ulang':'Muat deui','Antrean layanan':'Antrean palayanan','Surat, aduan, informasi, atau pendaftaran UMKM':'Surat, pangaduan, inpormasi, atawa pendaptaran UMKM','Status dan tanggapan petugas':'Status jeung waleran patugas','Profil, anggaran, dan dokumen':'Profil, anggaran, jeung dokumén','Agenda, berita, dan galeri':'Agenda, warta, jeung galéri','Produk dan dusun':'Produk jeung dusun','Lima tempat dan panduan kunjungan':'Lima tempat jeung pituduh kunjungan','Wisata, fasilitas, dan UMKM':'Wisata, fasilitas, jeung UMKM','Realisasi dan proyek':'Réalisasi jeung proyék','Cocokkan versi surat latihan':'Cocogkeun vérsi surat latihan','Coba sebagai admin':'Cobaan janten admin','Coba sebagai warga':'Cobaan janten warga','Tema terang / gelap':'Téma caang / poék','Judul permohonan':'Judul pamundut','Uraian singkat':'Pedaran singget','Buat tiket simulasi':'Jieun tikét simulasi','Simpan tiket lokal':'Simpen tikét lokal','Unduh draf':'Undeur draf','Daftarkan usaha':'Daptarkeun usaha','Cari usaha atau produk':'Paluruh usaha atawa produk','Cari nomor tiket atau judul':'Paluruh nomer tikét atawa judul','Semua layanan':'Sakabéh palayanan','Semua dusun':'Sakabéh dusun','Semua status':'Sakabéh status','Semua kategori':'Sakabéh katégori','Belum ada tiket.':'Teu acan aya tikét.','Simpan tanggapan':'Simpen waleran','Catatan untuk pemohon':'Catetan pikeun nu nyuhunkeun','Tambah isi':'Tambah eusi','Simpan isi':'Simpen eusi','Batal':'Bolay','Keterangan dan sumber':'Pedaran jeung sumber','Surat':'Surat','Usaha':'Usaha','Aduan':'Pangaduan','Informasi':'Inpormasi','Selesai':'Réngsé','Diterima':'Ditampi','Ditolak':'Ditampik','Diproses':'Nuju diurus','Perlu perbaikan':'Kedah dibebenah'
   };
@@ -200,6 +321,9 @@
 
   function menu() {
     const items=[
+      ['find','magnifying-glass','Cari di situs','Halaman dan terbitan publik'],
+      ['alerts','calendar-dots','Notifikasi','Kabar layanan dan pengingat'],
+      ['population','user','Penduduk','Rekap per tanggal dan dusun'],
       ['new','scroll','Buat permohonan','Surat, aduan, informasi, atau pendaftaran UMKM'],
       ['tickets','magnifying-glass',staff()?'Antrean layanan':'Lacak tiket','Status dan tanggapan petugas'],
       ['archive','identification-card','Pemerintahan','Profil, anggaran, dan dokumen'],
@@ -209,13 +333,14 @@
     ];
     items.push(['map','map-trifold','Peta desa','Wisata, fasilitas, dan UMKM'],['funds','coins','Anggaran','Realisasi dan proyek']);
     if(state.me)items.push(['verify','scroll','Cek nomor','Cocokkan versi surat latihan']);
+    if(staff())items.unshift(['dashboard','coins','Dasbor petugas','Antrean, waktu layanan, dan survei']);
     if(staff())items.push(['report','calendar-dots','Laporan bulanan','Grafik dan cetak PDF']);
     if(staff()) items.push(['manage','plant','Kelola isi','Draf dan terbitan']);
     if(admin()) items.push(['roles','user','Administrasi','Akun dan riwayat perubahan']);
     if(local&&state.me)items.push(['security','user','Keamanan akun','Verifikasi dua langkah']);
     const controls = demo ? button(admin()?'Coba sebagai warga':'Coba sebagai admin','switch',true) :
       local ? state.me?button('Keluar','logout'):button('Masuk','login',true)+button('Buat akun','register') : jump('Kontak kantor desa','kontak');
-    return row(button('Tema terang / gelap','theme'))+row(state.me?badge(state.me.username+' · '+state.me.access):'',controls)+
+    return row(button('Tema terang / gelap','theme'),button(light?'Tampilkan foto':'Hemat data','light'))+row(state.me?badge(state.me.username+' · '+state.me.access):'',controls)+
       `<div class="p-grid">${items.map(([go,icon,name,desc])=>`<button data-go="${go}"><svg aria-hidden="true" class="ik"><use href="#i-${icon}"/></svg><strong>${name}</strong><small>${desc}</small></button>`).join('')}</div>`;
   }
   function login(register) {
@@ -249,6 +374,7 @@
       <h3>${esc(t.title)}</h3><small>${t.kind} · ${t.area}</small><p>${esc(t.body)}</p>
       <ol><li>Diterima<time>${stamp(t.created)}</time></li>
       ${t.history.map(h=>`<li><strong>${esc(h.status)} · ${esc(h.by)}</strong><time>${stamp(h.at)}</time><p>${esc(h.note)}</p></li>`).join('')}</ol>
+      ${t.status==='Selesai'&&t.owner===state.me.id?(t.rating?badge('Penilaian Anda · '+t.rating+'/5'):'<form data-action="rate" data-id="'+t.id+'">'+choose('rating','Kepuasan layanan (1 rendah, 5 tinggi)',[1,2,3,4,5],'','Pilih nilai')+row(submit('Kirim penilaian'))+'</form>'):''}
       ${t.reviewed_at?badge('Disetujui untuk latihan · '+stamp(t.reviewed_at)):admin()&&t.kind==='Surat'&&t.status==='Selesai'?row(button('Setujui surat latihan','review',false,t.id)):''}
       ${t.kind==='Surat'?row(button('Surat latihan / PDF','letter',false,t.id)):''}
       ${t.kind==='Usaha'&&staff()?row(button('Siapkan draf UMKM','convert',false,t.id)):''}
@@ -264,7 +390,11 @@
     const matches=x=>['area','category','kind','status'].every(k=>!f.get(k)||f.get(k)===x[k]) && [x.title,x.body,x.code,x.area,x.category,x.kind].join(' ').toLowerCase().includes(q);
     let items,render;
     if(current==='tickets') { items=state.tickets;render=timeline; }
-    if(current==='shops') { items=publicPosts().filter(x=>x.kind==='UMKM');render=card; }
+    if(current==='shops') {
+      items=publicPosts().filter(x=>x.kind==='UMKM');
+      if(f.get('sort'))items.sort((a,b)=>a.price==null?1:b.price==null?-1:(a.price-b.price)*(f.get('sort')==='Termurah'?1:-1));
+      render=card;
+    }
     if(current==='manage') { items=state.posts;render=x=>`<article>${badge(x.published?'Terbit':'Draf')} ${esc(x.kind)}<h3>${esc(x.title)}</h3>
       ${row(button('Sunting','edit',false,x.id),x.published?'':button('Hapus draf','remove',false,x.id))}</article>`; }
     if(current==='archive'){ items=publicPosts().filter(x=>archives.includes(x.kind));render=card; }
@@ -294,8 +424,8 @@
   function shops() {
     const categories=[...new Set(publicPosts().filter(x=>x.kind==='UMKM').map(x=>x.category))];
     const images=[...document.querySelectorAll('#produk .pos img')];
-    return row(button('Daftarkan usaha','shop',true),jump('Buatan warga','produk'))+
-      filterBox('Cari usaha atau produk',choose('area','Dusun',R.areas,'','Semua dusun')+choose('category','Kategori',categories,'','Semua kategori'))+
+    return row(button('Daftarkan usaha','shop',true),button('Daftar belanja','cart'),jump('Buatan warga','produk'))+
+      filterBox('Cari usaha atau produk',choose('area','Dusun',R.areas,'','Semua dusun')+choose('category','Kategori',categories,'','Semua kategori')+choose('sort','Urutan',['Termurah','Termahal'],'','Terbaru'))+
       `<h3>Inspirasi produk</h3><small>Ilustrasi dari halaman desa. Harga dan penjual belum dikonfirmasi.</small>
       ${['Opak ketan','Batu bata','Kerajinan kayu'].map((x,i)=>`<article class="p-ph"><img src="${esc(images[i].src)}" alt=""><strong>${x}</strong></article>`).join('')}`;
   }
@@ -312,12 +442,15 @@
       ${field('title','Judul',p.title,'required minlength="3" maxlength="110"')}
       ${area('body','Keterangan dan sumber',p.body,5,2200)}
       <label>Unggah foto (JPG, PNG, WebP hingga 6 MB)<input type="file" name="upload" accept="image/jpeg,image/png,image/webp"></label>
-      ${p.photo?'<img class="pa-photo" alt="Foto saat ini" src="'+esc(p.photo)+'"><label><input type="checkbox" name="clearPhoto"> Hapus foto lama</label>':''}
+      ${source(p)?'<img class="pa-photo" alt="Foto saat ini" src="'+esc(source(p))+'"><label><input type="checkbox" name="clearPhoto"> Hapus foto lama</label>':''}
       <small>Gunakan foto yang diizinkan untuk terbit. Hindari data pribadi dan dokumen identitas.</small>
       ${field('url','Tautan HTTPS ke sumber, foto, atau kontak yang disetujui',p.url,'type="url" maxlength="1024"')}
       ${field('day','Tanggal kegiatan, dokumen, atau batas akhir pengumuman darurat',p.day,'type="date" min="1900-01-01" max="9999-12-31"')}
       <div class="p-set" id="p-shop">${field('category','Kategori usaha',p.category,'maxlength="50"')}${field('price','Harga (Rp)',p.price,'type="number" min="0" max="2147483647"')}</div>
-      <div id="amounts"><small>Isi kedua angka untuk menambahkan grafik. Kosongkan untuk mempertahankan rincian lama.</small><div class="p-set">${field('plan','Pagu (Rp)','','type="number" min="1" max="99999999999999"')}${field('spent','Realisasi (Rp)','','type="number" min="0" max="99999999999999"')}</div></div>
+      <div id="v-dem"><h3>Rekap penduduk</h3><small>Isi ketiganya hanya untuk rekap agregat. Jangan masukkan identitas individu.</small>${[['female','Perempuan'],['male','Laki-laki'],['families','Keluarga']].map(([k,label])=>field(k,label,p.details?.[k],'type="number" min="0"')).join('')}</div>
+      <div id="v-location"><h3>Lokasi publik</h3><small>Isi bila sudah dikonfirmasi dan disetujui untuk ditampilkan.</small><div class="p-set">${field('lat','Lintang',p.details?.lat,'type="number" step="any" min="-90" max="90"')}${field('lon','Bujur',p.details?.lon,'type="number" step="any" min="-180" max="180"')}</div></div>
+      <div id="v-physical">${field('progress','Progres fisik (%)',p.details?.progress,'type="number" min="0" max="100"')}</div>
+      <div id="amounts"><small>Isi kedua angka untuk menambahkan grafik. Kosongkan untuk mempertahankan rincian lama.</small><div class="p-set">${field('plan','Pagu (Rp)',p.details?.plan,'type="number" min="1" max="99999999999999"')}${field('spent','Realisasi (Rp)',p.details?.spent,'type="number" min="0" max="99999999999999"')}</div></div>
       <label><input type="checkbox"  name="published" ${p.published?'checked':''}> Terbitkan untuk semua pengunjung lokal</label>
       <p><small>Periksa sumber dan izin sebelum menerbitkan. Hapus centang untuk menyimpan sebagai draf atau menarik terbitan. Perubahan hanya berlaku pada Ruang warga.</small></p>
       ${row(submit('Simpan isi'),button('Batal','manage'))}</form>`;
@@ -338,16 +471,19 @@
       go='login';
     }
     if(go==='home')target='home';
-    if((['manage','edit','report'].includes(go)&&!staff())||(go==='roles'&&!admin()))go='home';
+    if((['manage','edit','report','dashboard'].includes(go)&&!staff())||(go==='roles'&&!admin()))go='home';
     current=go;page=0;
     record=id?state.posts.find(x=>x.id===id):undefined;
     const views={
+      find:['Cari di situs',()=>field('global','Cari layanan, profil atau kabar','','type="search" maxlength="100"')+'<p id="v-count" role="status"></p><div id="v-hits"></div>'],
+      dashboard:['Dasbor petugas',dash],alerts:['Notifikasi',alerts],population:['Penduduk',population],cart:['Daftar belanja',listCart],
+      pin:['Lokasi publik',()=>card(record)+row(link('Buka di OpenStreetMap','https://www.openstreetmap.org/?mlat='+record.details.lat+'&mlon='+record.details.lon),button('Peta desa','map'))],
       security:['Keamanan akun',security],
       home:['Pilih layanan',menu],login:['Masuk ke akun',()=>login(false)],register:['Buat akun warga',()=>login(true)],
       new:['Buat permohonan',requestForm],
       tickets:[staff()?'Antrean layanan':'Tiket saya',()=>enabled?row(button('Muat ulang','reload'),button('Buat permohonan','new',true))+
         filterBox('Cari nomor tiket atau judul',choose('kind','Layanan',R.kinds,'','Semua layanan')+choose('status','Status',Object.keys(R.transitions),'','Semua status')):jump('Tanya petugas','tanya')],
-      map:['Peta desa',mapView],funds:['Transparansi anggaran',budget],report:['Laporan layanan',report],
+      map:['Peta desa',mapView],funds:['Transparansi anggaran',finance],report:['Laporan layanan',report],
       letter:['Surat latihan',()=>letter(state.tickets.find(x=>x.id===id))],
       verify:['Cek nomor',()=>'<form data-action="verify">'+field('number','Nomor lengkap dari QR','','required maxlength="80"')+row(submit('Periksa'))+'</form><p id="check-result" role="status"></p>'],
       archive:['Pemerintahan',archive],news:['Papan desa',calendar],travel:['Jalur Tenjolaut',travel],shops:['Direktori usaha',shops],
@@ -358,6 +494,8 @@
     panel.innerHTML=`<small class="p-lokal"><strong>${mode}.</strong> ${warning}</small><h2 id="nama-halaman" tabindex="-1">${title}</h2>${flash?`<p role="status" class="p-flash">${esc(flash)}</p>`:''}${render()}`;
     flash='';
     if($('#p-filter'))listing();
+    if(go==='find')searchAll('');
+    if(go==='alerts')$('#v-bell').textContent='Notifikasi';
     if(go==='new')hint();
     if(go==='edit')extraFields();
     translate();
@@ -386,6 +524,16 @@
     if(!btn)return;
     const {go,id}=btn.dataset;
     run(async()=>{
+      if(go==='csv'&&staff())return downloadData('Pelayanan.csv','Tanggal WIB,Jumlah\r\n'+week().map(x=>x.join(',')).join('\r\n'),'text/csv');
+      if(go==='ics')return remind(agenda()[Number(id)]);
+      if(go==='light'){light=!light;flash=light?'Foto unggahan di daftar disembunyikan selama sesi ini.':'Foto di daftar ditampilkan kembali.';show('home');return;}
+      if(go==='geojson')return downloadData('Padaasih.geojson',JSON.stringify({type:'FeatureCollection',features:places().map(x=>({type:'Feature',properties:{name:x.title,kind:x.kind,dusun:x.area},geometry:{type:'Point',coordinates:[x.details.lon,x.details.lat]}}))}),'application/geo+json');
+      if(go==='census'&&staff()){show('edit');$('#portal [name=kind]').value='Data desa';extraFields();return;}
+      if(['more','less','add'].includes(go)){
+        const n=Math.min(99,(cart.get(id)||0)+(go==='less'?-1:1));
+        if(n)cart.set(id,n);else cart.delete(id);
+        show('cart');return;
+      }
       if(go==='template'||go==='download')return download(go==='download'?$('#portal form'):null);
       if(go==='review'){
         const t=state.tickets.find(x=>x.id===id);
@@ -419,6 +567,11 @@
     });
   });
   dlg.addEventListener('input',e=>{
+    if(e.target.name==='schedule')for(const li of document.querySelectorAll('#events li'))li.hidden=!!e.target.value&&li.dataset.month!==e.target.value;
+    if(e.target.name==='global')searchAll(e.target.value);
+    if(e.target.name==='period'){period=e.target.value;show('population');}
+    if(e.target.name==='year'){year=e.target.value;show('funds');}
+    if(e.target.name==='group'){group=e.target.value;show('funds');}
     if(e.target.closest('#p-filter')){page=0;listing();}
     if(e.target.name==='month'&&e.target.value){month=e.target.value;show('report');}
     if(e.target.name==='layer'){layer=e.target.value;show('map');}
@@ -438,15 +591,19 @@
         $('#check-result').textContent=t?'Versi cocok · '+t.title+' · '+t.status:'Tidak ditemukan, tidak berhak, atau versi sudah berubah.';return;
       }
       let next=target;
+      if(path==='rate'){p.rating=Number(p.rating);p.id=form.dataset.id;R.check(p.rating,'Pilih nilai.');next='tickets';}
       if(path==='post'){
+        p.keepPhoto=!!(record?.has_photo&&!p.clearPhoto&&!p.upload?.size);
         p.photo=p.upload?.size?await photoData(p.upload):p.clearPhoto?'':record?.photo||'';
         delete p.upload;
+        p.details=Object.fromEntries(['female','male','families','lat','lon','progress','plan','spent'].map(k=>[k,p[k]]));
+        if(demo&&p.kind==='Data desa'&&p.published&&p.female!==''&&memory.posts.some(x=>x.id!==record?.id&&x.published&&x.details?.female!=null&&x.area===p.area&&x.day===p.day))throw Error('Rekap sudah terbit. Sunting entri yang ada.');
         if(['Anggaran','Pembangunan'].includes(p.kind)&&(p.plan||p.spent)){
           R.check(p.plan&&p.spent&&/^\d+$/.test(p.plan)&&/^\d+$/.test(p.spent),'Isi pagu dan realisasi dalam rupiah.');
           p.body='Pagu Rp'+p.plan+' · Realisasi Rp'+p.spent+'\n'+p.body.replace(/^Pagu Rp\d+ · Realisasi Rp\d+\n/,'');
         }
         if(record)Object.assign(p,{id:record.id,version:record.version});
-        p.published=p.published==='on';R.post(p);next='manage';
+        p.published=p.published==='on';if(!p.keepPhoto)R.post(p);next='manage';
       }
       if(path==='change'){
         const t=state.tickets.find(x=>x.id===form.dataset.id);
@@ -463,7 +620,7 @@
         return;
       }
       if(path==='otp-confirm'){await refresh();show('security');return;}
-      flash=path==='ticket'?'Tiket '+result.code+' tersimpan.':path==='change'?'Tanggapan tersimpan.':path==='post'?'Isi tersimpan.':'Berhasil masuk.';
+      flash=path==='rate'?'Terima kasih atas penilaian Anda.':path==='ticket'?'Tiket '+result.code+' tersimpan.':path==='change'?'Tanggapan tersimpan.':path==='post'?'Isi tersimpan.':'Berhasil masuk.';
       await refresh();show(next);
     });
   });

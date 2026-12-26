@@ -1,6 +1,6 @@
 {
   "name": "desa-padaasih",
-  "version": "17.0.0-local",
+  "version": "25.0.0-local",
   "private": true,
   "engines": {
     "node": ">=22.13"
@@ -9,7 +9,7 @@
     "start": "node server/local.mjs",
     "backup": "node server/backup.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:ui": "node tests/cek.cjs && node tests/portal.cjs && node tests/v16.cjs && node tests/v17.cjs && node tests/pwa.cjs",
+    "test:ui": "node tests/cek.cjs && node tests/portal.cjs && node tests/v16.cjs && node tests/v17.cjs && node tests/pwa.cjs && node tests/v25.cjs",
     "release": "node server/release.mjs"
   },
   "dependencies": {

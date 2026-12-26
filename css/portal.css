@@ -87,3 +87,33 @@ html:has(#portal[open]),body:has(#portal[open]),#portal[open]{overflow:visible!i
 .pa-photo{width:100%;max-height:440px;object-fit:contain;border-radius:14px;background:#edf3f1;margin:12px auto}
 #portal.dark .pa-photo,#portal.dark form svg{filter:invert(1) hue-rotate(180deg)}
 #portal form svg{display:block;max-width:100%;height:auto;margin:10px auto}
+/* Ruang warga • navigasi dan ringkasan */
+.v-nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.v-nav button{background:var(--kabut);color:var(--hijau-tua);border:1px solid transparent;border-radius:28px;font-size:14px;font-weight:600;min-height:46px;padding:8px 20px}
+.v-nav button:hover{background:white;border-color:var(--hijau-tua)}
+.v-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.v-metric{padding:20px;background:#e2f1e8;color:#164f3e;border-radius:20px;font-size:14px;overflow-wrap:anywhere}
+.v-metric:nth-child(2){background:#fff0ce;color:#69421a}
+.v-metric strong{display:block;font:900 clamp(28px,4vw,40px)/1.18 var(--judul);margin-top:6px;font-variant-numeric:tabular-nums}
+#portal .v-metric small{color:inherit;font-weight:600}
+#portal .v-geo{position:relative;aspect-ratio:1.5;margin:16px 0;border:1px solid #c4dad0;background-color:#edf7f0;background-image:linear-gradient(#d4e7db 1px,transparent 1px),linear-gradient(90deg,#d4e7db 1px,transparent 1px);background-size:10% 10%;border-radius:16px}
+#portal .v-geo button{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border:2px solid white;background:var(--hijau-tua);border-radius:50%;color:white;font-weight:600;box-shadow:0 3px 10px #1f5a4530}
+#portal .v-geo button:focus-visible{z-index:1}
+#portal .p-grid button{transition:background .2s,border-color .2s,transform .2s}
+#portal .p-grid button:focus-visible,#portal .p-grid button:hover{transform:translateY(-2px)}
+#portal [id^=v-]:is(#v-dem,#v-location,#v-physical){background:#eef5f2;padding:14px;margin:14px 0;border-radius:15px}
+#portal .p-grid strong{font-size:16px}
+@media(max-width:540px){
+.v-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.v-nav button{padding:8px;font-size:13px}
+.v-metric{padding:14px}
+.v-metric strong{font-size:24px}
+.v-summary{gap:8px}
+#portal .v-geo{aspect-ratio:1}
+}
+@media(prefers-reduced-motion:reduce){#portal .p-grid button{transition:none;transform:none!important}}
+.v-metric.money{grid-column:1/-1}
+.v-metric.money strong{font:600 clamp(17px,4.8vw,26px)/1.3 var(--teks);letter-spacing:-.03em}
+#portal .v-summary .v-metric strong{font-variant-numeric:tabular-nums}
+#portal .p-grid button[data-go=dashboard]{grid-column:1/-1;background:#174c3e;color:white;border-color:#174c3e}
+#portal .p-grid button[data-go=dashboard] :is(small,.ik){color:#fcdfa3}

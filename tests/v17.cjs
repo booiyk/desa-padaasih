@@ -12,6 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{TOT
  const submit=()=>p.click('#portal [type=submit]');
  await p.goto(app.url);
  await p.click('#pa-lang');await p.click('#ruang [data-open=home]');
+ await p.waitForSelector('#portal [data-go=login]');
  assert.equal(await p.innerText('#nama-halaman'),'Pilih palayanan');
  await go('login');await fill('username','admin');await fill('password',password);await submit();
  await go('security');await fill('password',password);await submit();

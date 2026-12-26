@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {randomBytes} from 'node:crypto';
 import {start} from '../server/local.mjs';
 import {scoped,openDB} from '../server/db.mjs';
-import {backup,restore} from '../server/backup.mjs';
+import {backup,restore,daily} from '../server/backup.mjs';
 
 test('Portal lokal dan pemulihan',async t=>{
   const folder=await mkdtemp(tmpdir()+'/padaasih-'),dir=folder+'/src', file=folder+'/test.backup';
@@ -110,6 +110,8 @@ test('Portal lokal dan pemulihan',async t=>{
     await a('login',{username:'warga_a',password:password+'baru'});
     await stop();running=false;
     process.env.PA_BACKUP_KEY=password;
+    await daily(dir);await daily(dir);
+    assert.equal((await (await import("node:fs/promises")).readdir(dir+"/snapshots")).length,1);
     await backup(dir,file);
     process.env.PA_BACKUP_KEY=password+'wrong';
     await assert.rejects(restore(folder+'/wrong',file));

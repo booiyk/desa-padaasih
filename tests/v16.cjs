@@ -24,7 +24,7 @@ const {pathToFileURL}=require('node:url');
  await p.selectOption('[name=layer]','Fasilitas');await home();await go('news');await home();await go('switch');
  await go('report');assert.equal(await p.locator('meter').count(),13);
  await home();await go('manage');await go('edit');await p.selectOption('#portal [name=kind]','Pembangunan');
- await fill('title','Contoh proyek');await fill('body','Kegiatan simulasi');await fill('plan','100');await fill('spent','40');
+ await fill('title','Contoh proyek');await fill('body','Kegiatan simulasi');await fill('day','2026-12-25');await fill('plan','100');await fill('spent','40');
  await p.check('#portal [name=published]');await submit();await p.waitForSelector('#p-list article');
  await home();await go('funds');assert.match(await p.innerText('#p-isi'),/40%/);
  assert.deepEqual(errors,[]);console.log('OK surat, PDF, QR, peta, kalender, laporan, anggaran');

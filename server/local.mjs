@@ -49,10 +49,17 @@ export async function start({dir, password, external=false, port=0}={}) {
       for (const [key,value] of sessions) if (value.until <= now) sessions.delete(key);
       const token = /(?:^|; *)pa_session=([0-9a-f]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
       const uid = sessions.get(token)?.uid;
+      const image=/^photo\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/([1-9][0-9]{0,8})$/.exec(route);
+      if(image&&req.method==='GET'){
+        const data=await portal(db,uid,'photo',{id:image[1],version:Number(image[2])});
+        return res.writeHead(200,{'content-type':'image/webp','Cross-Origin-Resource-Policy':'same-origin'}).end(Buffer.from(data.split(',')[1],'base64'));
+      }
+      if(route==='list'&&req.method==='GET')return send(200,await portal(db,uid,'list'));
       if (route==='updates' && req.method==='GET') return send(200,await portal(db,uid,'updates'));
       if (route==='state' && req.method==='GET') return send(200,await portal(db,uid,'state'));
       if (req.method!=='POST' || req.headers.origin!=='http://'+host || req.headers['content-type']?.split(';')[0]!=='application/json') throw new Problem(403,'Gunakan halaman portal lokal.');
       if (now>=reset) { reset=now+60000; budget=0; }
+      if(!['register','login','logout','otp-start','otp-confirm','ticket','change','access','post','remove','rate','review'].includes(route))throw new Problem(404,'Tidak ditemukan.');
       const auth = ['login','register'].includes(route);
       budget += (auth||route.startsWith("otp-")) ? 10 : 1;
       if (budget>180 || (auth && processing)) throw new Problem(429,'Tunggu sebentar lalu ulangi.');
@@ -89,6 +96,7 @@ export async function start({dir, password, external=false, port=0}={}) {
     } catch(e) {
       if (e instanceof globalThis.PadaasihRules.Invalid) return send(400,{error:e.message});
       if (e instanceof Problem) return send(e.status,{error:e.message});
+      if(e.code==='23505')return send(409,{error:'Rekap dusun pada tanggal ini sudah terbit. Sunting entri yang ada.'});
       if (e.code==='ENOENT') return send(404,{error:'Tidak ditemukan.'});
       console.error('Kegagalan internal', e.code || e.name);
       send(500,{error:'Permintaan belum berhasil. Periksa daftar sebelum mencoba lagi.'});
@@ -101,7 +109,12 @@ export async function start({dir, password, external=false, port=0}={}) {
     stop:async()=>{await new Promise(ok=>server.close(ok)); await close();}};
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  const app = await start({dir:resolve(root,'.data',process.env.PA_FOLDER==='restored'?'restored':'local'),password:process.env.ADMIN_PASSWORD,port:4173,external:!!process.env.PA_PG_PORT});
+  const dir=resolve(root,'.data',process.env.PA_FOLDER==='restored'?'restored':'local');
+  if(process.env.PA_DAILY_BACKUP==='1'&&!process.env.PA_PG_PORT){
+    const {daily}=await import('./backup.mjs');
+    await daily(dir);
+  }
+  const app = await start({dir,password:process.env.ADMIN_PASSWORD,port:4173,external:!!process.env.PA_PG_PORT});
   delete process.env.ADMIN_PASSWORD;
   console.log('Portal lokal',app.url);
   for (const event of ['SIGINT','SIGTERM']) process.once(event,async()=>{await app.stop(); process.exit(0);});

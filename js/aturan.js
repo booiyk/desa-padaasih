@@ -31,6 +31,30 @@
     check(!/\d{16}/.test(note), 'Jangan masukkan NIK atau nomor kartu.');
     return {status:p.status, note, by:reply ? 'Pemohon' : 'Petugas', at:new Date().toISOString()};
   }
+  function details(p) {
+    const d=p.details||{},out={};
+    const has=k=>d[k]!=null && d[k]!=='';
+    function num(k,max,min=0,decimal=false){
+      const v=Number(d[k]);
+      check(has(k)&&['number','string'].includes(typeof d[k])&&String(d[k]).trim()!==''&&Number.isFinite(v)&&v>=min&&v<=max&&(decimal||Number.isInteger(v)),'Periksa angka dan batas isian.');
+      out[k]=v;
+    }
+    if(p.kind==='Data desa'&&['female','male','families'].some(has)){
+      check(p.day&&p.area&&p.url,'Lengkapi dusun, tanggal dan tautan sumber rekap.');
+      for(const k of ['female','male','families'])num(k,10000000);
+      check(out.families<=out.female+out.male,'Jumlah keluarga melebihi penduduk.');
+    }
+    if(['Wisata','UMKM','Data desa','Pembangunan'].includes(p.kind)&&(has('lat')||has('lon'))){
+      check(!has('female')&&p.area,'Pilih dusun. Pisahkan titik fasilitas dari rekap penduduk.');
+      num('lat',90,-90,true);num('lon',180,-180,true);
+    }
+    if(p.kind==='Pembangunan'&&has('progress'))num('progress',100);
+    if(['Pembangunan','Anggaran'].includes(p.kind)&&(has('plan')||has('spent'))){
+      check(p.day,'Tanggal kegiatan diperlukan untuk laporan tahunan.');
+      num('plan',99999999999999,1);num('spent',99999999999999);
+    }
+    return out;
+  }
   function post(p) {
     check(sections.includes(p.kind));
     const title = field(p.title,'Judul',3,110), body = field(p.body,'Keterangan',5,2200);
@@ -55,7 +79,7 @@
     const price = shop && p.price !== '' && p.price != null ? Number(p.price) : null;
     check(price === null || (Number.isInteger(price) && price >= 0 && price <= 2147483647), 'Harga rupiah tidak valid.');
     if (published && shop) check(area && category, 'Pilih dusun dan isi kategori usaha.');
-    return {kind:p.kind, title, body, url, area, day, category, price, published, photo};
+    return {kind:p.kind, title, body, url, area, day, category, price, published, photo, details:details(p)};
   }
   globalThis.PadaasihRules = Object.freeze({areas,kinds,sections,transitions,check,Invalid,ticket,post,change});
 })();

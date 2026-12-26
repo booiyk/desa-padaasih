@@ -14,4 +14,4 @@ h=re.sub(r'<script src="(js/[^"]+)".*?</script>',lambda m:'<script>\n'+Path(m[1]
 h=re.sub(r'(?<![\w/])(?:\.\./)?((?:foto|font)/[\w.-]+\.(?:webp|woff2)|ikon(?:-180)?\.(?:svg|png))',lambda m:uri(m[1]),h)
 licenses='\n'.join(p.read_text() for p in Path('font').glob('LISENSI*'))
 h=h.replace('</body>', '<!--\n'+licenses.replace('--','- -')+'\n-->\n</body>')
-(dest/'Padaasih-V17.html').write_text(h)
+(dest/'Padaasih-V25.html').write_text(h)
