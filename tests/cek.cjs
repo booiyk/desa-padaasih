@@ -40,6 +40,16 @@ async function cek(b,url,width,height) {
   try {
     await page.goto(url);
     await page.evaluate(()=>document.fonts.ready);
+    for(const su of [false,true]){
+      if(su) await q('#pa-lang').click();
+      assert.ok(await page.evaluate(()=>{
+        const box=s=>document.querySelector(s).getBoundingClientRect();
+        const menu=box('#ruang [data-open=home]'),lang=box('#pa-lang');
+        return Math.abs(menu.top-lang.top)<1 && menu.right<=lang.left && box('.p-jalan').right<=box('.p-papan').right;
+      }), 'Posisi menu dan bahasa pada lebar '+width);
+    }
+    await q('#pa-lang').click();
+    await page.evaluate(()=>window.scrollTo(0,0));
     await fit();
     assert.deepEqual(errors,[]);
     assert.deepEqual(await page.evaluate(()=>[...document.links].filter(a=>a.getAttribute('href').startsWith('#')&&!document.getElementById(a.hash.slice(1))).map(a=>a.hash)),[]);
